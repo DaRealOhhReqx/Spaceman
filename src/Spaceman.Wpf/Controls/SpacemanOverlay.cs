@@ -592,10 +592,21 @@ public sealed class SpacemanOverlay : FrameworkElement
 
     private void PlaceIfNeeded()
     {
-        if (double.IsNaN(_pos.X))
+        if (!double.IsNaN(_pos.X))
         {
-            _pos = HasMap ? IdlePosition() : EmptyPosition();
+            return;
         }
+
+        if (!HasMap && !IsScanning && !ReducedMotion && ActualWidth > 0)
+        {
+            // First appearance: he flies in from the left.
+            var target = EmptyPosition();
+            _pos = new Point(-80, target.Y - 50);
+            FlyTo(target, 1.5);
+            return;
+        }
+
+        _pos = HasMap ? IdlePosition() : EmptyPosition();
     }
 
     private Point IdlePosition()

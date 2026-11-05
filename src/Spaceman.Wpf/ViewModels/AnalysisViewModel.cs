@@ -330,6 +330,12 @@ public sealed class AnalysisViewModel : ViewModelBase
         OwnerChoices = texts; // the combo box resets its selection while the list is replaced ...
         _ownerFilterIndex = Math.Max(0, ids.IndexOf(previous));
         Raise(nameof(OwnerFilterIndex)); // ... so the selection is pushed back afterwards
+
+        // The combo box may clear its selection only after it has taken the new list (seen when switching the
+        // language: the filter then looked empty). Push the selection once more when that is done.
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Background,
+            new Action(() => Raise(nameof(OwnerFilterIndex))));
     }
 
     private bool Change(ref int field, int value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
