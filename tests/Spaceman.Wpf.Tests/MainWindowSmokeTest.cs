@@ -287,18 +287,21 @@ public sealed class MainWindowSmokeTest
                 var uniqueNode = vm.TreemapRoot!.Children.Single(c => c.Name == "unique.bin");
                 var filesBefore = vm.TreemapRoot.FileCount;
                 var sizeBefore = vm.TreemapRoot.Size;
-                var deleteTask = vm.DeleteFilesAsync(new[] { uniqueNode }, toRecycleBin: false);
-                Pump(() => deleteTask.IsCompleted, TimeSpan.FromSeconds(60));
-                deleteTask.GetAwaiter().GetResult();
+                // Started from inside the dispatcher loop, like a menu click: the rest of the method then runs on the UI thread.
+                Task? deleteTask = null;
+                window.Dispatcher.BeginInvoke(() => deleteTask = vm.DeleteFilesAsync(new[] { uniqueNode }, toRecycleBin: false));
+                Pump(() => deleteTask is { IsCompleted: true }, TimeSpan.FromSeconds(60));
+                deleteTask!.GetAwaiter().GetResult();
                 Assert.False(File.Exists(readOnlyPath), "The read-only file was not deleted");
                 Assert.Equal(filesBefore - 1, vm.TreemapRoot!.FileCount);
                 Assert.Equal(sizeBefore - uniqueNode.Size, vm.TreemapRoot.Size);
                 Assert.NotNull(vm.LastDeletionLog);
 
                 var noteNode = vm.TreemapRoot.Children.Single(c => c.Name == "notes1.txt");
-                var recycleTask = vm.DeleteFilesAsync(new[] { noteNode }, toRecycleBin: true);
-                Pump(() => recycleTask.IsCompleted, TimeSpan.FromSeconds(60));
-                recycleTask.GetAwaiter().GetResult();
+                Task? recycleTask = null;
+                window.Dispatcher.BeginInvoke(() => recycleTask = vm.DeleteFilesAsync(new[] { noteNode }, toRecycleBin: true));
+                Pump(() => recycleTask is { IsCompleted: true }, TimeSpan.FromSeconds(60));
+                recycleTask!.GetAwaiter().GetResult();
                 Assert.False(File.Exists(Path.Combine(dupDir, "notes1.txt")), "The file is still there after moving it to the recycle bin");
                 Assert.Equal(filesBefore - 2, vm.TreemapRoot.FileCount);
             }
