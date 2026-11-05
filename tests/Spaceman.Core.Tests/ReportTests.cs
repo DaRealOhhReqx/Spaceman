@@ -329,8 +329,9 @@ public sealed class ReportTests : IDisposable
 
         PdfExporter.Export(path, data, new PdfOptions { MaxRowsPerTable = 25 });
 
+        // The font joins "fi" and "fl" into one ligature character; undo that before searching.
         using var pdf = PdfDocument.Open(path);
-        var text = string.Join(" ", pdf.GetPages().Select(p => p.Text));
+        var text = string.Join(" ", pdf.GetPages().Select(p => p.Text)).Replace("\uFB01", "fi").Replace("\uFB02", "fl");
         Assert.Contains("25 of 300 rows", text);
         Assert.Contains("file25", text);
         Assert.DoesNotContain("file26", text);
