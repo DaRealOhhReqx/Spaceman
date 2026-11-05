@@ -202,7 +202,7 @@ public static class MftScanner
             throw new InvalidDataException("The first record of the master file table is damaged.");
         }
 
-        var offset = BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x14));
+        int offset = BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x14));
         while (offset + 24 <= record.Length)
         {
             var type = BinaryPrimitives.ReadUInt32LittleEndian(record.AsSpan(offset));
