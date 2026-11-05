@@ -218,9 +218,9 @@ public sealed class MftScannerTests : IDisposable
         return null;
     }
 
-    private static Dictionary<string, (bool IsDirectory, long Size, FileAttributes Attributes, NodeFlags Flags, DateTime Modified)> Flatten(Node root)
+    private static Dictionary<string, (bool IsDirectory, long Size, FileAttributes Attributes, NodeFlags Flags, DateTime Modified, FileAttributes Raw)> Flatten(Node root)
     {
-        var map = new Dictionary<string, (bool, long, FileAttributes, NodeFlags, DateTime)>(StringComparer.OrdinalIgnoreCase);
+        var map = new Dictionary<string, (bool, long, FileAttributes, NodeFlags, DateTime, FileAttributes)>(StringComparer.OrdinalIgnoreCase);
         var stack = new Stack<(Node Node, string Path)>();
         stack.Push((root, string.Empty));
         while (stack.Count > 0)
@@ -229,7 +229,7 @@ public sealed class MftScannerTests : IDisposable
             foreach (var child in node.Children)
             {
                 var childPath = path + "\\" + child.Name;
-                map[childPath] = (child.IsDirectory, child.Size, child.Attributes & ComparedAttributes, child.Flags, child.Modified);
+                map[childPath] = (child.IsDirectory, child.Size, child.Attributes & ComparedAttributes, child.Flags, child.Modified, child.Attributes);
                 if (child.IsDirectory)
                 {
                     stack.Push((child, childPath));
@@ -241,30 +241,70 @@ public sealed class MftScannerTests : IDisposable
     }
 
     private static string Differences(
-        Dictionary<string, (bool IsDirectory, long Size, FileAttributes Attributes, NodeFlags Flags, DateTime Modified)> normal,
-        Dictionary<string, (bool IsDirectory, long Size, FileAttributes Attributes, NodeFlags Flags, DateTime Modified)> fast)
+        Dictionary<string, (bool IsDirectory, long Size, FileAttributes Attributes, NodeFlags Flags, DateTime Modified, FileAttributes Raw)> normal,
+        Dictionary<string, (bool IsDirectory, long Size, FileAttributes Attributes, NodeFlags Flags, DateTime Modified, FileAttributes Raw)> fast)
     {
-        var lines = new List<string>();
+        var examples = new List<string>();
+        int missing = 0, extra = 0, kind = 0, size = 0, attributes = 0, flags = 0, dates = 0;
+
+        void Example(string text)
+        {
+            if (examples.Count < 8)
+            {
+                examples.Add(text);
+            }
+        }
+
         foreach (var (path, expected) in normal)
         {
             if (!fast.TryGetValue(path, out var actual))
             {
-                lines.Add($"missing in fast scan: {path}");
+                missing++;
+                Example($"MISSING in fast scan: {path}");
+                continue;
             }
-            else if (actual.IsDirectory != expected.IsDirectory || actual.Size != expected.Size
-                     || actual.Attributes != expected.Attributes || actual.Flags != expected.Flags)
+
+            var detail = $"{path} | normal: dir={expected.IsDirectory} size={expected.Size} attr={(int)expected.Raw:X} flags={expected.Flags} date={expected.Modified:O}"
+                         + $" | fast: dir={actual.IsDirectory} size={actual.Size} attr={(int)actual.Raw:X} flags={actual.Flags} date={actual.Modified:O}";
+            if (actual.IsDirectory != expected.IsDirectory)
             {
-                lines.Add($"different: {path}: normal {expected.IsDirectory}/{expected.Size}/{expected.Attributes}/{expected.Flags}, fast {actual.IsDirectory}/{actual.Size}/{actual.Attributes}/{actual.Flags}");
+                kind++;
+                Example("KIND " + detail);
+            }
+            else if (actual.Size != expected.Size)
+            {
+                size++;
+                Example("SIZE " + detail);
+            }
+            else if (actual.Attributes != expected.Attributes)
+            {
+                attributes++;
+                Example("ATTR " + detail);
+            }
+            else if (actual.Flags != expected.Flags)
+            {
+                flags++;
+                Example("FLAGS " + detail);
             }
             else if (expected.Modified != default && actual.Modified != default
                      && (expected.Modified - actual.Modified).Duration() > TimeSpan.FromSeconds(3))
             {
-                lines.Add($"different date: {path}: normal {expected.Modified:O}, fast {actual.Modified:O}");
+                dates++;
+                Example("DATE " + detail);
             }
         }
 
-        lines.AddRange(fast.Keys.Where(p => !normal.ContainsKey(p)).Select(p => $"extra in fast scan: {p}"));
-        return lines.Count == 0 ? string.Empty : $"{lines.Count} differences, first ones:\n" + string.Join("\n", lines.Take(15));
+        foreach (var path in fast.Keys.Where(p => !normal.ContainsKey(p)))
+        {
+            extra++;
+            Example($"EXTRA in fast scan: {path}");
+        }
+
+        var total = missing + extra + kind + size + attributes + flags + dates;
+        return total == 0
+            ? string.Empty
+            : $"{total} differences (missing {missing}, extra {extra}, kind {kind}, size {size}, attributes {attributes}, flags {flags}, dates {dates}). First ones:\n"
+              + string.Join("\n", examples);
     }
 
     [Fact]
@@ -298,7 +338,8 @@ public sealed class MftScannerTests : IDisposable
         }
 
         Assert.Equal(ScanMode.Mft, fast.Mode);
-        Assert.Equal(string.Empty, Differences(Flatten(normal.Root), Flatten(fast.Root)));
+        var differences = Differences(Flatten(normal.Root), Flatten(fast.Root));
+        Assert.True(differences.Length == 0, differences);
         Assert.Equal(normal.Root.Size, fast.Root.Size);
         Assert.Equal(normal.Root.FileCount, fast.Root.FileCount);
         Assert.Equal(normal.Root.DirectoryCount, fast.Root.DirectoryCount);
@@ -327,7 +368,8 @@ public sealed class MftScannerTests : IDisposable
         }
 
         Assert.True(normal.Root.FileCount > 1000, "The comparison folder is unexpectedly small.");
-        Assert.Equal(string.Empty, Differences(Flatten(normal.Root), Flatten(fast.Root)));
+        var differences = Differences(Flatten(normal.Root), Flatten(fast.Root));
+        Assert.True(differences.Length == 0, differences);
         Assert.Equal(normal.Root.Size, fast.Root.Size);
     }
 
