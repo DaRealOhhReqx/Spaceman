@@ -54,8 +54,8 @@ public sealed class TreemapControl : FrameworkElement
         nameof(OwnerBrushes), typeof(IReadOnlyDictionary<int, Brush>), typeof(TreemapControl),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x24)));
-    private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(110, 0, 0, 0), 0.6);
+    private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x08, 0x0C, 0x24)));
+    private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(150, 4, 6, 20), 0.6);
     private static readonly Pen SelectionPen = FrozenPen(Colors.White, 2);
     private static readonly Typeface LabelFont = new("Segoe UI");
 

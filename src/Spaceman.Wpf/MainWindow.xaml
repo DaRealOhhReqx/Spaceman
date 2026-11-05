@@ -6,12 +6,24 @@
         xmlns:vm="clr-namespace:Spaceman.Wpf.ViewModels"
         Title="{Binding [AppTitle], Source={x:Static loc:Loc.Instance}}"
         Width="1300" Height="900" MinWidth="900" MinHeight="620"
+        Background="{StaticResource SpaceBackgroundBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI" FontSize="13">
 
     <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Margin" Value="6,0,0,0" />
+        <!-- Controls come from the dark control styles (App.xaml); these only set the spacing -->
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="6,3,0,3" />
             <Setter Property="Padding" Value="10,4" />
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Margin" Value="0,3" />
+        </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Margin" Value="0,3" />
+        </Style>
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Margin" Value="0,3" />
         </Style>
         <Style x:Key="ErrorsButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Style.Triggers>
@@ -22,19 +34,23 @@
         </Style>
 
         <!-- Analysis tables -->
-        <Style TargetType="DataGrid">
+        <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
             <Setter Property="AutoGenerateColumns" Value="False" />
             <Setter Property="IsReadOnly" Value="True" />
             <Setter Property="CanUserAddRows" Value="False" />
             <Setter Property="HeadersVisibility" Value="Column" />
             <Setter Property="GridLinesVisibility" Value="Horizontal" />
-            <Setter Property="HorizontalGridLinesBrush" Value="#E4E4E4" />
+            <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource GridLineBrush}" />
             <Setter Property="SelectionMode" Value="Extended" />
             <Setter Property="SelectionUnit" Value="FullRow" />
             <Setter Property="RowHeaderWidth" Value="0" />
+            <Setter Property="RowHeight" Value="28" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="EnableRowVirtualization" Value="True" />
+        </Style>
+        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+            <Setter Property="MinHeight" Value="28" />
         </Style>
         <Style x:Key="RightText" TargetType="TextBlock">
             <Setter Property="TextAlignment" Value="Right" />
@@ -43,12 +59,12 @@
         <Style x:Key="FilterLabel" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="12,0,4,0" />
-            <Setter Property="Foreground" Value="Gray" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
         </Style>
         <Style x:Key="BusyText" TargetType="TextBlock">
             <Setter Property="Margin" Value="12,0,0,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="Gray" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
             <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Analysis.IsBusy}" Value="True">
@@ -79,12 +95,39 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" MinHeight="220" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="360" MinHeight="140" />
+            <RowDefinition Height="380" MinHeight="140" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Toolbar -->
-        <WrapPanel Grid.Row="0" Margin="8,8,8,4">
+        <!-- Deep space behind everything -->
+        <ctl:StarField Grid.Row="0" Grid.RowSpan="5" IsHitTestVisible="False" />
+
+        <!-- Header and toolbar -->
+        <Border Grid.Row="0" Margin="8,8,8,4" Padding="14,10,14,6" Style="{StaticResource SpacePanel}">
+        <StackPanel>
+        <DockPanel Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                           Text="{Binding [Language], Source={x:Static loc:Loc.Instance}}" />
+                <ComboBox Width="110" SelectedIndex="{Binding LanguageIndex}">
+                    <ComboBoxItem Content="Deutsch" />
+                    <ComboBoxItem Content="English" />
+                </ComboBox>
+            </StackPanel>
+            <Image DockPanel.Dock="Left" Width="48" Height="48" Margin="0,0,14,0"
+                   Source="Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality">
+                <Image.Effect>
+                    <DropShadowEffect Color="#7C5CFF" BlurRadius="20" ShadowDepth="0" Opacity="0.9" />
+                </Image.Effect>
+            </Image>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="SPACEMAN" FontFamily="Segoe UI Black, Segoe UI" FontSize="26"
+                           Foreground="{StaticResource WordmarkBrush}" />
+                <TextBlock Margin="2,0,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                           Text="{Binding [Tagline], Source={x:Static loc:Loc.Instance}}" />
+            </StackPanel>
+        </DockPanel>
+        <WrapPanel>
             <ComboBox Width="300" IsEditable="True" VerticalContentAlignment="Center"
                       ItemsSource="{Binding Drives}"
                       Text="{Binding ScanPath, UpdateSourceTrigger=PropertyChanged}" />
@@ -132,7 +175,7 @@
                     </Style>
                 </Button.Style>
             </Button>
-            <TextBlock Margin="18,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="DarkRed"
+            <TextBlock Margin="18,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}"
                        Text="{Binding [RunningAsAdmin], Source={x:Static loc:Loc.Instance}}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -145,13 +188,9 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <TextBlock Margin="24,0,6,0" VerticalAlignment="Center"
-                       Text="{Binding [Language], Source={x:Static loc:Loc.Instance}}" />
-            <ComboBox Width="100" SelectedIndex="{Binding LanguageIndex}">
-                <ComboBoxItem Content="Deutsch" />
-                <ComboBoxItem Content="English" />
-            </ComboBox>
         </WrapPanel>
+        </StackPanel>
+        </Border>
 
         <!-- Content: folder tree | treemap -->
         <Grid Grid.Row="1" Margin="8,4,8,4">
@@ -161,13 +200,15 @@
                 <ColumnDefinition Width="*" MinWidth="300" />
             </Grid.ColumnDefinitions>
 
-            <TreeView x:Name="FolderTree" Grid.Column="0" ItemsSource="{Binding TreeRoots}"
+            <Border Grid.Column="0" Style="{StaticResource SpacePanel}" Padding="4">
+            <TreeView x:Name="FolderTree" ItemsSource="{Binding TreeRoots}"
+                      Background="Transparent" BorderThickness="0"
                       VirtualizingPanel.IsVirtualizing="True"
                       VirtualizingPanel.VirtualizationMode="Recycling"
                       ScrollViewer.CanContentScroll="True"
                       ScrollViewer.HorizontalScrollBarVisibility="Auto">
                 <TreeView.ItemContainerStyle>
-                    <Style TargetType="TreeViewItem">
+                    <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                         <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                         <Setter Property="ContextMenu">
@@ -197,8 +238,9 @@
                             <TextBlock Width="22" Text="{Binding Icon}" />
                             <TextBlock Width="230" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                             <ProgressBar Width="60" Height="8" Margin="4,0,6,0" Maximum="100"
+                                         Style="{StaticResource ShareBar}"
                                          Value="{Binding Percent, Mode=OneWay}" />
-                            <TextBlock Width="48" TextAlignment="Right" Foreground="Gray"
+                            <TextBlock Width="48" TextAlignment="Right" Foreground="{StaticResource MutedBrush}"
                                        Text="{Binding PercentText}" />
                             <TextBlock Width="76" TextAlignment="Right" Margin="6,0,0,0"
                                        Text="{Binding SizeText}" />
@@ -206,10 +248,12 @@
                     </HierarchicalDataTemplate>
                 </TreeView.ItemTemplate>
             </TreeView>
+            </Border>
 
-            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" />
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" />
 
-            <Grid Grid.Column="2">
+            <Border Grid.Column="2" Style="{StaticResource SpacePanel}" Padding="8">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -221,7 +265,7 @@
                             Command="{Binding UpCommand}"
                             ToolTip="{Binding [Up], Source={x:Static loc:Loc.Instance}}" />
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
-                        <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" Foreground="Gray"
+                        <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"
                                    Text="{Binding [ColorBy], Source={x:Static loc:Loc.Instance}}" />
                         <ComboBox Width="110" SelectedIndex="{Binding ColorModeIndex}">
                             <ComboBoxItem Content="{Binding [ColorType], Source={x:Static loc:Loc.Instance}}" />
@@ -276,13 +320,15 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </Grid>
+            </Border>
         </Grid>
 
-        <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+        <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="Transparent" />
 
         <!-- Analysis: filters + tabs -->
-        <DockPanel Grid.Row="3" Margin="8,0,8,4">
-            <WrapPanel DockPanel.Dock="Top" Margin="0,2,0,6">
+        <Border Grid.Row="3" Margin="8,0,8,4" Padding="10,6,10,6" Style="{StaticResource SpacePanel}">
+        <DockPanel>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                 <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,4,0"
                            Text="{Binding [Scope], Source={x:Static loc:Loc.Instance}}" />
                 <ComboBox Width="130" SelectedIndex="{Binding Analysis.ScopeIndex}">
@@ -362,7 +408,7 @@
                 <!-- Largest files -->
                 <TabItem Header="{Binding [TabLargest], Source={x:Static loc:Loc.Instance}}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="Gray"
+                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="{StaticResource MutedBrush}"
                                    Text="{Binding Analysis.LargestSummary}" />
                         <DataGrid x:Name="LargestGrid" ItemsSource="{Binding Analysis.LargestFiles}"
                                   ContextMenu="{StaticResource FileMenu}">
@@ -386,7 +432,7 @@
                 <!-- Old files -->
                 <TabItem Header="{Binding [TabOld], Source={x:Static loc:Loc.Instance}}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="Gray"
+                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="{StaticResource MutedBrush}"
                                    Text="{Binding Analysis.OldSummary}" />
                         <DataGrid x:Name="OldGrid" ItemsSource="{Binding Analysis.OldFiles}"
                                   ContextMenu="{StaticResource FileMenu}">
@@ -426,7 +472,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid Margin="2,1">
-                                            <ProgressBar Height="16" Maximum="100" Value="{Binding Percent, Mode=OneWay}" />
+                                            <ProgressBar Height="16" Maximum="100" Style="{StaticResource ShareBar}" Value="{Binding Percent, Mode=OneWay}" />
                                             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Text="{Binding PercentText}" />
                                         </Grid>
@@ -454,7 +500,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid Margin="2,1">
-                                            <ProgressBar Height="16" Maximum="100" Value="{Binding Percent, Mode=OneWay}" />
+                                            <ProgressBar Height="16" Maximum="100" Style="{StaticResource ShareBar}" Value="{Binding Percent, Mode=OneWay}" />
                                             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Text="{Binding PercentText}" />
                                         </Grid>
@@ -468,7 +514,7 @@
                 <!-- Owners -->
                 <TabItem Header="{Binding [TabOwners], Source={x:Static loc:Loc.Instance}}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Margin="6,6,6,2" Foreground="DarkOrange" TextWrapping="Wrap"
+                        <TextBlock DockPanel.Dock="Top" Margin="6,6,6,2" Foreground="{StaticResource SunBrush}" TextWrapping="Wrap"
                                    Text="{Binding [NoOwnerData], Source={x:Static loc:Loc.Instance}}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -496,7 +542,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Grid Margin="2,1">
-                                                <ProgressBar Height="16" Maximum="100" Value="{Binding Percent, Mode=OneWay}" />
+                                                <ProgressBar Height="16" Maximum="100" Style="{StaticResource ShareBar}" Value="{Binding Percent, Mode=OneWay}" />
                                                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Text="{Binding PercentText}" />
                                             </Grid>
@@ -531,7 +577,7 @@
                                 <ComboBoxItem Content="{Binding [DupFast], Source={x:Static loc:Loc.Instance}}" />
                                 <ComboBoxItem Content="{Binding [DupSecure], Source={x:Static loc:Loc.Instance}}" />
                             </ComboBox>
-                            <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Foreground="Gray"
+                            <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
                                        Text="{Binding ProgressText}" />
                         </WrapPanel>
 
@@ -569,26 +615,26 @@
                                     Content="{Binding [DupCleanup], Source={x:Static loc:Loc.Instance}}" />
                         </WrapPanel>
 
-                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="Gray"
+                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="{StaticResource MutedBrush}"
                                    Text="{Binding Summary}" />
 
                         <DataGrid x:Name="DuplicatesGrid" ItemsSource="{Binding Rows}"
                                   ContextMenu="{StaticResource FileMenu}">
                             <DataGrid.RowStyle>
-                                <Style TargetType="DataGridRow">
+                                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                     <Setter Property="ToolTip" Value="{Binding ReasonText}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding AlternateGroup}" Value="True">
-                                            <Setter Property="Background" Value="#F1F5F9" />
+                                            <Setter Property="Background" Value="{StaticResource RowAltBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding Action}" Value="Delete">
-                                            <Setter Property="Foreground" Value="#B00020" />
+                                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding Action}" Value="Keep">
-                                            <Setter Property="Foreground" Value="#1B7F3B" />
+                                            <Setter Property="Foreground" Value="{StaticResource OkBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding Action}" Value="Skipped">
-                                            <Setter Property="Foreground" Value="Gray" />
+                                            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -613,14 +659,18 @@
                 </TabItem>
             </TabControl>
         </DockPanel>
+        </Border>
 
         <!-- Status bar -->
-        <StatusBar Grid.Row="4">
+        <StatusBar Grid.Row="4" Background="{StaticResource PanelSolidBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
+                   BorderThickness="0,1,0,0" Foreground="{StaticResource MutedBrush}">
             <StatusBarItem DockPanel.Dock="Right">
-                <TextBlock Text="{Binding HoverText}" TextTrimming="CharacterEllipsis" MaxWidth="600" />
+                <TextBlock Text="{Binding HoverText}" TextTrimming="CharacterEllipsis" MaxWidth="600"
+                           Foreground="{StaticResource MutedBrush}" />
             </StatusBarItem>
             <StatusBarItem>
-                <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource TextBrush}" />
             </StatusBarItem>
         </StatusBar>
     </Grid>

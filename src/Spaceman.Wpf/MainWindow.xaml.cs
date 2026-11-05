@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Spaceman.Wpf.ViewModels;
+using Spaceman.Wpf.Services;
 
 namespace Spaceman.Wpf;
 
@@ -13,6 +14,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DarkTitleBar.Apply(this);
         DataContext = _viewModel;
         TreemapView.NodeClicked += (_, node) => _viewModel.OnTreemapClicked(node);
         TreemapView.NodeActivated += (_, node) => _viewModel.OnTreemapActivated(node);

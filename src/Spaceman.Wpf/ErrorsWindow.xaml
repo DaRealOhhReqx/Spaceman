@@ -4,6 +4,7 @@
         xmlns:loc="clr-namespace:Spaceman.Wpf.Localization"
         Title="{Binding [ErrorsTitle], Source={x:Static loc:Loc.Instance}}"
         Width="900" Height="500" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource SpaceBackgroundBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI" FontSize="13">
     <ListView x:Name="ErrorList" Margin="8">
         <ListView.View>

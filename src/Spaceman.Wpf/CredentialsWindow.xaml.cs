@@ -1,4 +1,5 @@
 using System.Windows;
+using Spaceman.Wpf.Services;
 
 namespace Spaceman.Wpf;
 
@@ -8,6 +9,7 @@ public partial class CredentialsWindow : Window
     public CredentialsWindow(string? userName)
     {
         InitializeComponent();
+        DarkTitleBar.Apply(this);
         UserBox.Text = userName ?? string.Empty;
         Loaded += (_, _) => UserBox.Focus();
     }

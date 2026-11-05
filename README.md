@@ -15,7 +15,8 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 | Scan speichern/laden (SQLite), CSV-Export des Baums und jeder Liste | ✅ |
 | **Bericht als Excel oder PDF** („Bericht (Excel/PDF)…“): Zusammenfassung, Treemap-Bild, Ordner, größte/alte Dateien, Dateitypen, Alter, Besitzer, Duplikate – mit dem Umfang und den Filtern der Auswertungs-Tabs | ✅ |
 | **Schnell-Scan (MFT)** für lokale NTFS-Laufwerke: liest die Dateitabelle direkt, in Sekunden statt Minuten | ✅ |
-| Installer | geplant |
+| **Installer** (`Spaceman-Setup-….exe`): ohne Administratorrechte, Startmenü-Eintrag, optional Desktop-Symbol, Deinstallation über „Apps & Features“ | ✅ |
+| **Space-Design**: Sternenhimmel als Hintergrund, dunkle Oberfläche in Navy/Violett/Cyan, Astronaut mit Besen als Symbol | ✅ |
 
 ### Schnell-Scan (MFT)
 - Nur mit **Administratorrechten** („Als Administrator neu starten“), nur für **lokale NTFS-Laufwerke** und nicht zusammen mit „Besitzer erfassen“. Sonst läuft automatisch der normale Scan; die Statuszeile nennt den Grund.
@@ -45,6 +46,12 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Über jede Bereinigung wird ein **Protokoll (CSV)** geschrieben: `%LocalAppData%\Spaceman\logs`.
 - Für manche Dateien sind Administratorrechte nötig: „Als Administrator neu starten“ in der Werkzeugleiste. (Dann sind verbundene Netzlaufwerke wie `Z:` nicht sichtbar, UNC-Pfade schon.)
 
+### Design
+- Weltraum-Thema: Sternenhimmel mit Nebel als Hintergrund, halbtransparente dunkle Panels, Violett/Cyan als Leuchtfarben, dunkle Titelleiste (Windows 10/11).
+- Das Symbol (`tools/make-icon.py` zeichnet es und schreibt `Spaceman.ico` und `Assets/Logo.png`): ein Astronaut, der mit einem Besen den Staub wegfegt.
+- Bedienelemente (Schaltflächen, Listen, Tabellen, Menüs) kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Farbpalette; Farben und Panels stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
+- Der Build gibt einige Screenshots der Oberfläche als Text (Base64) ins Build-Protokoll aus, damit man das Aussehen auch ohne Artefakt-Download prüfen kann.
+
 ### Bekannte Einschränkungen
 - Es wird die logische Dateigröße gezählt, nicht die „Größe auf Datenträger“; Hardlinks werden beim Scan noch mehrfach gezählt (in der Duplikatsuche nicht).
 - Symlinks/Junctions werden nicht verfolgt, Cloud-Platzhalter (OneDrive, nicht heruntergeladen) zählen als 0 Byte.
@@ -54,7 +61,9 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 
 ## Programm herunterladen
 
-Jeder Push startet den Workflow **build** (GitHub → Actions). Dort unter *Artifacts* → `Spaceman-win-x64` die `Spaceman.exe` herunterladen (eigenständig, keine .NET-Installation nötig).
+Jeder Push startet den Workflow **build** (GitHub → Actions). Dort unter *Artifacts* herunterladen:
+- `Spaceman-Setup` – der **Installer** (`Spaceman-Setup-….exe`), oder
+- `Spaceman-win-x64` – die einzelne `Spaceman.exe` (eigenständig, keine .NET-Installation nötig).
 
 Der Workflow baut, führt alle Tests aus und startet dabei auch die echte Oberfläche (UI-Test mit Beispielordnern, einer lokalen SMB-Freigabe und echtem Löschen von Testdateien).
 

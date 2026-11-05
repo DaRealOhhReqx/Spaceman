@@ -48,7 +48,9 @@ public sealed class MainWindowSmokeTest
 
         try
         {
-            _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            // The real App class, so the theme resources (dark controls, space brushes) are loaded like in the program.
+            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.InitializeComponent();
             var window = new MainWindow
             {
                 Width = 1300,

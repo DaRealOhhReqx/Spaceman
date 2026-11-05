@@ -20,6 +20,7 @@ public sealed class Loc : INotifyPropertyChanged
         ["SaveScan"] = ("Scan speichern", "Save scan"),
         ["LoadScan"] = ("Scan laden", "Load scan"),
         ["Language"] = ("Sprache", "Language"),
+        ["Tagline"] = ("Wo ist der Platz geblieben?", "Where did all the space go?"),
         ["Errors"] = ("Fehler", "Errors"),
         ["Up"] = ("Eine Ebene hoch", "Up one level"),
         ["Ready"] = ("Bereit. Pfad wählen (z. B. C:\\ oder \\\\server\\freigabe) und „Scannen“ klicken.", "Ready. Choose a path (e.g. C:\\ or \\\\server\\share) and click “Scan”."),
