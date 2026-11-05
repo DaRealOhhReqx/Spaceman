@@ -45,6 +45,11 @@ public sealed class TreemapControl : FrameworkElement
         nameof(AgeBasis), typeof(AgeBasis), typeof(TreemapControl),
         new FrameworkPropertyMetadata(AgeBasis.Modified, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(
+        nameof(Revision), typeof(int), typeof(TreemapControl),
+        new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender,
+            (d, _) => ((TreemapControl)d).ResetLayout()));
+
     public static readonly DependencyProperty OwnerBrushesProperty = DependencyProperty.Register(
         nameof(OwnerBrushes), typeof(IReadOnlyDictionary<int, Brush>), typeof(TreemapControl),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -95,6 +100,13 @@ public sealed class TreemapControl : FrameworkElement
     {
         get => (IReadOnlyDictionary<int, Brush>?)GetValue(OwnerBrushesProperty);
         set => SetValue(OwnerBrushesProperty, value);
+    }
+
+    /// <summary>Change this number to make the treemap lay itself out again (the tree below <see cref="Root"/> was edited).</summary>
+    public int Revision
+    {
+        get => (int)GetValue(RevisionProperty);
+        set => SetValue(RevisionProperty, value);
     }
 
     public event EventHandler<Node>? NodeClicked;

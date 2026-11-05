@@ -148,6 +148,9 @@ public sealed class AnalysisViewModel : ViewModelBase
 
     public AgeBasis AgeBasis => (AgeBasis)Math.Clamp(_ageBasisIndex, 0, 2);
 
+    /// <summary>The folder the analyses currently look at: the whole scan or the folder shown in the treemap (see "scope").</summary>
+    public Node? CurrentScope => _scopeIndex == 1 ? _current : _root;
+
     public IReadOnlyList<FileRow> LargestFiles
     {
         get => _largestFiles;

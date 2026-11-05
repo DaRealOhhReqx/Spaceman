@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Security.Principal;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
@@ -31,6 +34,7 @@ public sealed class MainViewModel : ViewModelBase
     private int _errorCount;
     private int _colorModeIndex;
     private bool _readOwners;
+    private int _treemapRevision;
     private string? _netUser;
     private string? _netPassword; // only kept in memory for this session, never saved
     private Node? _treemapRoot;
@@ -51,6 +55,12 @@ public sealed class MainViewModel : ViewModelBase
         _statusText = Loc.T("Ready");
 
         Analysis = new AnalysisViewModel();
+        Duplicates = new DuplicatesViewModel(
+            () => Analysis.CurrentScope,
+            OnFilesRemoved,
+            text => StatusText = text,
+            () => !IsScanning);
+        IsElevated = DetectElevation();
         UpdateLegend();
 
         Loc.Instance.PropertyChanged += (_, _) =>
@@ -63,6 +73,7 @@ public sealed class MainViewModel : ViewModelBase
             Raise(nameof(ErrorsButtonText));
             Raise(nameof(SignInText));
             Analysis.OnLanguageChanged(); // list texts (dates, names of age classes, owner filter, ...) depend on the language
+            Duplicates.OnLanguageChanged();
         };
 
         Analysis.OwnerPaletteChanged += (_, _) =>
@@ -73,17 +84,18 @@ public sealed class MainViewModel : ViewModelBase
             }
         };
 
-        ScanCommand = new RelayCommand(async _ => await ScanAsync(), _ => !IsScanning);
+        ScanCommand = new RelayCommand(async _ => await ScanAsync(), _ => !IsScanning && !Duplicates.IsBusy);
         CancelCommand = new RelayCommand(_ => _cts?.Cancel(), _ => IsScanning);
         BrowseCommand = new RelayCommand(_ => Browse(), _ => !IsScanning);
         ExportCsvCommand = new RelayCommand(_ => ExportCsv(), _ => TreemapRoot is not null && !IsScanning);
         SaveScanCommand = new RelayCommand(async _ => await SaveScanAsync(), _ => _result is not null && !IsScanning);
-        LoadScanCommand = new RelayCommand(async _ => await LoadScanAsync(), _ => !IsScanning);
+        LoadScanCommand = new RelayCommand(async _ => await LoadScanAsync(), _ => !IsScanning && !Duplicates.IsBusy);
         UpCommand = new RelayCommand(_ => GoUp(), _ => TreemapRoot?.Parent is not null);
         ShowErrorsCommand = new RelayCommand(_ => ShowErrors(), _ => _errorCount > 0);
         ExportListCommand = new RelayCommand(_ => ExportList(), _ => TreemapRoot is not null && !IsScanning);
         SignInCommand = new RelayCommand(_ => SignIn(), _ => !IsScanning);
         SharesCommand = new RelayCommand(_ => ShowShares(null), _ => !IsScanning);
+        RestartAsAdminCommand = new RelayCommand(_ => RestartAsAdmin(), _ => !IsElevated && !IsScanning && !Duplicates.IsBusy);
     }
 
     public ObservableCollection<string> Drives { get; }
@@ -103,6 +115,19 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand ExportListCommand { get; }
     public ICommand SignInCommand { get; }
     public ICommand SharesCommand { get; }
+    public ICommand RestartAsAdminCommand { get; }
+
+    public DuplicatesViewModel Duplicates { get; }
+
+    /// <summary>True if Spaceman runs with administrator rights (needed to delete some files).</summary>
+    public bool IsElevated { get; }
+
+    /// <summary>Changes whenever the scanned tree was edited in place, so the treemap lays itself out again.</summary>
+    public int TreemapRevision
+    {
+        get => _treemapRevision;
+        private set => Set(ref _treemapRevision, value);
+    }
 
     public AnalysisViewModel Analysis { get; }
 
@@ -355,6 +380,7 @@ public sealed class MainViewModel : ViewModelBase
         SelectedNode = null;
         TreemapRoot = root;
         Analysis.SetContext(root, root, result.Owners);
+        Duplicates.Clear();
 
         var c = Loc.Instance.Culture;
         var headline = result.Cancelled ? Loc.T("ScanCancelled") : Loc.T("ScanDone");
@@ -392,6 +418,60 @@ public sealed class MainViewModel : ViewModelBase
         finally
         {
             _selectingFromTreemap = false;
+        }
+    }
+
+    /// <summary>Files were deleted by the cleanup: remove them from the tree and refresh everything that shows sizes.</summary>
+    private void OnFilesRemoved(IReadOnlyList<Node> nodes)
+    {
+        if (_result is null || TreeEditor.RemoveFiles(nodes) == 0)
+        {
+            return;
+        }
+
+        var root = _result.Root;
+        var current = TreemapRoot ?? root;
+        TreeRoots.Clear();
+        TreeRoots.Add(new NodeViewModel(root, root.Size, true, OnTreeSelected) { IsExpanded = true });
+        TreemapRevision++;
+        Analysis.SetContext(root, current, _result.Owners);
+        GoTo(current);
+    }
+
+    private static bool DetectElevation()
+    {
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Starts Spaceman again with administrator rights (Windows asks for confirmation) and closes this instance.</summary>
+    private void RestartAsAdmin()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe))
+            {
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
+            Application.Current?.Shutdown();
+        }
+        catch (Win32Exception)
+        {
+            // The user declined the Windows confirmation: stay as we are.
+        }
+        catch (Exception ex)
+        {
+            StatusText = ex.Message;
         }
     }
 

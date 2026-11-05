@@ -72,7 +72,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" MinHeight="220" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="300" MinHeight="140" />
+            <RowDefinition Height="360" MinHeight="140" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -106,6 +106,32 @@
             <Button Style="{StaticResource ErrorsButtonStyle}" Margin="18,0,0,0"
                     Command="{Binding ShowErrorsCommand}"
                     Content="{Binding ErrorsButtonText}" />
+            <Button Margin="18,0,0,0" Command="{Binding RestartAsAdminCommand}"
+                    ToolTip="{Binding [RestartAsAdminHint], Source={x:Static loc:Loc.Instance}}"
+                    Content="{Binding [RestartAsAdmin], Source={x:Static loc:Loc.Instance}}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsElevated}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <TextBlock Margin="18,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="DarkRed"
+                       Text="{Binding [RunningAsAdmin], Source={x:Static loc:Loc.Instance}}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsElevated}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <TextBlock Margin="24,0,6,0" VerticalAlignment="Center"
                        Text="{Binding [Language], Source={x:Static loc:Loc.Instance}}" />
             <ComboBox Width="100" SelectedIndex="{Binding LanguageIndex}">
@@ -193,6 +219,7 @@
                                     ColorMode="{Binding ColorMode}"
                                     AgeBasis="{Binding Analysis.AgeBasis}"
                                     OwnerBrushes="{Binding Analysis.OwnerBrushes}"
+                                    Revision="{Binding TreemapRevision}"
                                     HoveredNode="{Binding HoveredNode, Mode=OneWayToSource}" />
 
                 <ItemsControl Grid.Row="2" Margin="0,6,0,0" ItemsSource="{Binding Legend}">
@@ -438,6 +465,110 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- Duplicates -->
+                <TabItem Header="{Binding [TabDuplicates], Source={x:Static loc:Loc.Instance}}">
+                    <DockPanel DataContext="{Binding Duplicates}">
+                        <WrapPanel DockPanel.Dock="Top" Margin="4,6,4,2">
+                            <Button Margin="0" FontWeight="SemiBold" Command="{Binding FindCommand}"
+                                    Content="{Binding [DupFind], Source={x:Static loc:Loc.Instance}}" />
+                            <Button Command="{Binding CancelCommand}"
+                                    Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock Style="{StaticResource FilterLabel}"
+                                       Text="{Binding [MinSize], Source={x:Static loc:Loc.Instance}}" />
+                            <ComboBox Width="90" SelectedIndex="{Binding MinSizeIndex}">
+                                <ComboBoxItem Content="≥ 100 KB" />
+                                <ComboBoxItem Content="≥ 1 MB" />
+                                <ComboBoxItem Content="≥ 10 MB" />
+                                <ComboBoxItem Content="≥ 100 MB" />
+                                <ComboBoxItem Content="≥ 1 GB" />
+                            </ComboBox>
+                            <TextBlock Style="{StaticResource FilterLabel}"
+                                       Text="{Binding [DupChecksum], Source={x:Static loc:Loc.Instance}}" />
+                            <ComboBox Width="150" SelectedIndex="{Binding AlgorithmIndex}">
+                                <ComboBoxItem Content="{Binding [DupFast], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBoxItem Content="{Binding [DupSecure], Source={x:Static loc:Loc.Instance}}" />
+                            </ComboBox>
+                            <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Foreground="Gray"
+                                       Text="{Binding ProgressText}" />
+                        </WrapPanel>
+
+                        <WrapPanel DockPanel.Dock="Top" Margin="4,0,4,6">
+                            <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,4,0"
+                                       Text="{Binding [DupKeepLabel], Source={x:Static loc:Loc.Instance}}" />
+                            <ComboBox Width="170" SelectedIndex="{Binding RuleIndex}">
+                                <ComboBoxItem Content="{Binding [DupRuleOldest], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBoxItem Content="{Binding [DupRuleNewest], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBoxItem Content="{Binding [DupRuleShortest], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBoxItem Content="{Binding [DupRulePreferred], Source={x:Static loc:Loc.Instance}}" />
+                            </ComboBox>
+                            <StackPanel Orientation="Horizontal" Margin="6,0,0,0">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NeedsPreferredFolder}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBox Width="240" VerticalContentAlignment="Center"
+                                         Text="{Binding PreferredFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="…" Command="{Binding BrowseFolderCommand}" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource FilterLabel}"
+                                       Text="{Binding [DupDeleteLabel], Source={x:Static loc:Loc.Instance}}" />
+                            <ComboBox Width="170" SelectedIndex="{Binding DeleteModeIndex}">
+                                <ComboBoxItem Content="{Binding [DupToRecycle], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBoxItem Content="{Binding [DupPermanent], Source={x:Static loc:Loc.Instance}}" />
+                            </ComboBox>
+                            <Button Margin="16,0,0,0" FontWeight="SemiBold" Command="{Binding CleanupCommand}"
+                                    Content="{Binding [DupCleanup], Source={x:Static loc:Loc.Instance}}" />
+                        </WrapPanel>
+
+                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="Gray"
+                                   Text="{Binding Summary}" />
+
+                        <DataGrid x:Name="DuplicatesGrid" ItemsSource="{Binding Rows}"
+                                  ContextMenu="{StaticResource FileMenu}">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Setter Property="ToolTip" Value="{Binding ReasonText}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AlternateGroup}" Value="True">
+                                            <Setter Property="Background" Value="#F1F5F9" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Action}" Value="Delete">
+                                            <Setter Property="Foreground" Value="#B00020" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Action}" Value="Keep">
+                                            <Setter Property="Foreground" Value="#1B7F3B" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Action}" Value="Skipped">
+                                            <Setter Property="Foreground" Value="Gray" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="60" Binding="{Binding GroupNumber}"
+                                                    Header="{Binding [DupColGroup], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="100" Binding="{Binding ActionText}" SortMemberPath="Action"
+                                                    Header="{Binding [DupColAction], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="220" Binding="{Binding Name}"
+                                                    Header="{Binding [ColName], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="90" Binding="{Binding SizeText}" SortMemberPath="SizeBytes"
+                                                    ElementStyle="{StaticResource RightText}"
+                                                    Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="140" Binding="{Binding DateText}" SortMemberPath="Date"
+                                                    Header="{Binding [ColModified], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Folder}"
+                                                    Header="{Binding [Path], Source={x:Static loc:Loc.Instance}}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>

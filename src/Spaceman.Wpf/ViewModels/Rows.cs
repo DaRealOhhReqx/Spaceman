@@ -1,5 +1,6 @@
 using System.Globalization;
 using Spaceman.Core.Analysis;
+using Spaceman.Core.Duplicates;
 using Spaceman.Core.Model;
 using Spaceman.Core.Scanning;
 using Spaceman.Core.Util;
@@ -136,4 +137,63 @@ public sealed class OwnerRow
     public double Percent { get; }
 
     public string PercentText { get; }
+}
+
+public enum DuplicateAction
+{
+    /// <summary>This copy stays.</summary>
+    Keep,
+
+    /// <summary>This copy is planned for deletion.</summary>
+    Delete,
+
+    /// <summary>This copy stays because it lies in a protected folder.</summary>
+    Protected,
+
+    /// <summary>The group is left untouched (see the tooltip for the reason).</summary>
+    Skipped,
+}
+
+/// <summary>A row of the duplicates table: one file of a group of identical files, with what would happen to it.</summary>
+public sealed class DuplicateRow : INodeItem
+{
+    public DuplicateRow(int groupNumber, Node node, DuplicateAction action, CultureInfo culture, string? reasonKey = null)
+    {
+        GroupNumber = groupNumber;
+        Node = node;
+        Action = action;
+        ActionText = Loc.T("Dup" + action);
+        SizeBytes = node.Size;
+        SizeText = SizeFormatter.Format(node.Size, culture);
+        Date = node.Modified;
+        DateText = Analyzer.IsUnknownDate(node.Modified) ? string.Empty : node.Modified.ToLocalTime().ToString("g", culture);
+        Folder = node.Parent?.FullPath ?? string.Empty;
+        AlternateGroup = groupNumber % 2 == 0;
+        ReasonText = reasonKey is null ? null : Loc.T(reasonKey);
+    }
+
+    public Node? Node { get; }
+
+    public int GroupNumber { get; }
+
+    public DuplicateAction Action { get; }
+
+    public string ActionText { get; }
+
+    public string Name => Node!.Name;
+
+    public string Folder { get; }
+
+    public long SizeBytes { get; }
+
+    public string SizeText { get; }
+
+    public DateTime Date { get; }
+
+    public string DateText { get; }
+
+    /// <summary>Every second group gets a light background so the groups can be told apart.</summary>
+    public bool AlternateGroup { get; }
+
+    public string? ReasonText { get; }
 }

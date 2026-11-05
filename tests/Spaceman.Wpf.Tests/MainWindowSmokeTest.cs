@@ -199,6 +199,78 @@ public sealed class MainWindowSmokeTest
 
             vm.LanguageIndex = 0;
 
+            // --- Phase 4: find duplicates, preview, clean up ---
+            var dupDir = CreateDuplicateSample();
+            var dupLogs = dupDir + "-logs";
+            var dupRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dupDir));
+            try
+            {
+                vm.ScanPath = dupDir;
+                window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
+                Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => !vm.IsScanning && vm.TreemapRoot?.FullPath == dupRoot, TimeSpan.FromSeconds(60));
+                Assert.Equal(dupRoot, vm.TreemapRoot?.FullPath);
+                Assert.Equal(9, vm.TreemapRoot!.FileCount);
+
+                var duplicates = vm.Duplicates;
+                duplicates.CacheFactory = () => null;
+                duplicates.Confirm = (_, _) => true;
+                duplicates.Notify = (_, _) => { };
+                duplicates.LogDirectory = dupLogs;
+                duplicates.MinSizeIndex = 0; // 100 KB: the two 10 KB files are ignored
+                analysis.SelectedTab = 5;
+
+                window.Dispatcher.BeginInvoke(() => duplicates.FindCommand.Execute(null));
+                Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => !duplicates.IsBusy && duplicates.HasResults, TimeSpan.FromSeconds(60));
+                Assert.True(duplicates.HasResults, "No duplicates found. " + duplicates.ProgressText);
+                Assert.Equal(5, duplicates.Rows.Count);
+                Assert.Equal(2, duplicates.Rows.Count(r => r.Action == DuplicateAction.Keep));
+                Assert.Equal(3, duplicates.Rows.Count(r => r.Action == DuplicateAction.Delete));
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "a.bin");
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "song.bin");
+                Pump(() => false, TimeSpan.FromMilliseconds(400));
+                Screenshot(window, Path.Combine(shots, "13-duplicates.png"));
+
+                // Another rule changes the preview, but nothing is touched yet
+                duplicates.RuleIndex = 1; // newest copy stays
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "a_old_copy.bin");
+                Assert.Equal(9, Directory.GetFiles(dupDir, "*", SearchOption.AllDirectories).Length);
+                duplicates.RuleIndex = 0;
+
+                // Clean up for real (permanently: these are temporary files)
+                duplicates.DeleteModeIndex = 1;
+                window.Dispatcher.BeginInvoke(() => duplicates.CleanupCommand.Execute(null));
+                Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => duplicates.LastReport is not null && !duplicates.IsBusy, TimeSpan.FromSeconds(60));
+                Assert.NotNull(duplicates.LastReport);
+                Assert.Equal(3, duplicates.LastReport!.DeletedCount);
+                Assert.Equal(0, duplicates.LastReport.FailedCount + duplicates.LastReport.SkippedCount);
+                Assert.False(duplicates.HasResults);
+                Assert.Equal(6, vm.TreemapRoot!.FileCount); // the tree was updated without a new scan
+                Assert.Equal(6, Directory.GetFiles(dupDir, "*", SearchOption.AllDirectories).Length);
+                Assert.True(File.Exists(Path.Combine(dupDir, "Fotos", "urlaub", "a.bin")));
+                Assert.True(File.Exists(Path.Combine(dupDir, "Musik", "song.bin")));
+                Assert.False(File.Exists(Path.Combine(dupDir, "Backup", "a_copy.bin")));
+                Assert.NotNull(duplicates.LastLogPath);
+                Assert.Equal(4, File.ReadAllLines(duplicates.LastLogPath!).Length); // header + three files
+                Pump(() => false, TimeSpan.FromMilliseconds(500));
+                Screenshot(window, Path.Combine(shots, "14-after-cleanup.png"));
+            }
+            finally
+            {
+                foreach (var folder in new[] { dupDir, dupLogs })
+                {
+                    try
+                    {
+                        Directory.Delete(folder, true);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                    }
+                }
+            }
+
             // --- a real UNC path (the CI workflow shares a local folder as \\localhost\spaceman-test) ---
             var unc = Environment.GetEnvironmentVariable("SPACEMAN_TEST_UNC");
             if (!string.IsNullOrEmpty(unc))
@@ -276,6 +348,47 @@ public sealed class MainWindowSmokeTest
             System.IO.File.SetLastWriteTimeUtc(Path.Combine(root, relative), old);
         }
 
+        return root;
+    }
+
+    /// <summary>Nine files: two groups of identical files (3 and 2 copies) and some that only look similar.</summary>
+    private static string CreateDuplicateSample()
+    {
+        var root = Directory.CreateTempSubdirectory("spaceman-dup-").FullName;
+
+        void Put(string relative, byte[] data, int year)
+        {
+            var path = Path.Combine(root, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            System.IO.File.WriteAllBytes(path, data);
+            System.IO.File.SetLastWriteTimeUtc(path, new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        }
+
+        byte[] Bytes(int length, int seed)
+        {
+            var bytes = new byte[length];
+            new Random(seed).NextBytes(bytes);
+            return bytes;
+        }
+
+        var photo = Bytes(300 * 1024, 1);
+        Put(Path.Combine("Fotos", "urlaub", "a.bin"), photo, 2019);
+        Put(Path.Combine("Backup", "a_copy.bin"), photo, 2021);
+        Put(Path.Combine("Alt", "a_old_copy.bin"), photo, 2023);
+
+        var song = Bytes(200 * 1024, 2);
+        Put(Path.Combine("Musik", "song.bin"), song, 2020);
+        Put(Path.Combine("Backup", "song_copy.bin"), song, 2022);
+
+        Put("unique.bin", Bytes(300 * 1024, 3), 2020);
+
+        var almost = (byte[])photo.Clone();
+        almost[150 * 1024] ^= 0xFF; // same size, same start and end, different in the middle
+        Put(Path.Combine("Backup", "almost.bin"), almost, 2021);
+
+        var note = Bytes(10 * 1024, 4); // identical, but below the 100 KB minimum
+        Put("notes1.txt", note, 2020);
+        Put("notes2.txt", note, 2021);
         return root;
     }
 

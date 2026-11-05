@@ -21,7 +21,7 @@ public partial class MainWindow : Window
         // break the generated XAML connector.
         FolderTree.AddHandler(TreeViewItem.SelectedEvent, new RoutedEventHandler(TreeItem_Selected));
 
-        foreach (var grid in new[] { LargestGrid, OldGrid })
+        foreach (var grid in new[] { LargestGrid, OldGrid, DuplicatesGrid })
         {
             grid.MouseDoubleClick += FileGrid_MouseDoubleClick;
             grid.PreviewMouseRightButtonDown += FileGrid_PreviewMouseRightButtonDown;
@@ -41,7 +41,7 @@ public partial class MainWindow : Window
     {
         if (sender is DataGrid grid
             && FindAncestor<DataGridRow>(e.OriginalSource as DependencyObject) is not null
-            && grid.SelectedItem is FileRow { Node: { } node })
+            && grid.SelectedItem is INodeItem { Node: { } node })
         {
             _viewModel.GoTo(node);
         }

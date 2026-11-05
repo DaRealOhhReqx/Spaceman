@@ -85,6 +85,23 @@ public sealed class Node
 
     public void SortChildrenBySize() => _children?.Sort(CompareBySizeDescending);
 
+    /// <summary>Removes the given nodes from this folder's children and returns those that were actually removed.</summary>
+    public IReadOnlyList<Node> RemoveChildren(HashSet<Node> toRemove)
+    {
+        if (_children is null)
+        {
+            return Array.Empty<Node>();
+        }
+
+        var removed = _children.Where(toRemove.Contains).ToList();
+        if (removed.Count > 0)
+        {
+            _children.RemoveAll(toRemove.Contains);
+        }
+
+        return removed;
+    }
+
     public static int CompareBySizeDescending(Node a, Node b)
     {
         var bySize = b.Size.CompareTo(a.Size);
