@@ -57,6 +57,9 @@ public sealed class Node
     public FileAttributes Attributes { get; set; }
     public NodeFlags Flags { get; set; }
 
+    /// <summary>Index into <c>ScanResult.Owners</c>, or -1 if the owner is unknown or was not read.</summary>
+    public int OwnerId { get; set; } = -1;
+
     public IReadOnlyList<Node> Children => _children ?? NoChildren;
 
     public string Extension => IsDirectory ? string.Empty : Path.GetExtension(Name).ToLowerInvariant();

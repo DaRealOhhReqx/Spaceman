@@ -22,6 +22,18 @@ jobs:
       - name: Build
         run: dotnet build Spaceman.sln -c Release --no-restore
 
+      # A local SMB share lets the tests scan a real UNC path (\\localhost\spaceman-test).
+      - name: Create local SMB share for UNC tests
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'spaceman-share'
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          1..50 | ForEach-Object { [IO.File]::WriteAllBytes((Join-Path $dir "f$_.bin"), (New-Object byte[] 1000)) }
+          New-SmbShare -Name 'spaceman-test' -Path $dir -FullAccess 'Everyone' | Out-Null
+          "SPACEMAN_TEST_UNC=\\localhost\spaceman-test" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Share ready, files visible over UNC: $((Get-ChildItem '\\localhost\spaceman-test').Count)"
+
       - name: Test
         run: dotnet test Spaceman.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx"
 

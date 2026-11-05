@@ -1,18 +1,58 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.IO.Enumeration;
 using Spaceman.Core.Model;
+using Spaceman.Core.Network;
 
 namespace Spaceman.Core.Scanning;
 
-public sealed record ScanProgress(long Files, long Directories, long Bytes, long Errors, string CurrentDirectory);
+public enum ScanPhase
+{
+    /// <summary>Folders and files are being read.</summary>
+    Reading,
+
+    /// <summary>All files are read; owner SIDs are being turned into names (can take a while for domain accounts).</summary>
+    ResolvingOwners,
+}
+
+public sealed record ScanProgress(
+    long Files,
+    long Directories,
+    long Bytes,
+    long Errors,
+    string CurrentDirectory,
+    ScanPhase Phase = ScanPhase.Reading,
+    long Retries = 0);
 
 public sealed record ScanError(string Path, string Message);
 
 public sealed class ScanOptions
 {
-    /// <summary>Number of folders read in parallel. Network shares tolerate (and need) more than local disks.</summary>
-    public int MaxDegreeOfParallelism { get; init; } = Math.Clamp(Environment.ProcessorCount * 2, 4, 32);
+    /// <summary>Number of folders read in parallel. Network shares are latency-bound and need more than local disks.</summary>
+    public int MaxDegreeOfParallelism { get; init; } = LocalParallelism;
+
+    /// <summary>Also read the owner of every file and folder. Slower, especially over the network.</summary>
+    public bool ReadOwners { get; init; }
+
+    /// <summary>How often a folder read is repeated after a network hiccup (0 = never).</summary>
+    public int RetryAttempts { get; init; } = 3;
+
+    /// <summary>Wait before the first retry; doubles with every further attempt.</summary>
+    public TimeSpan RetryDelay { get; init; } = TimeSpan.FromMilliseconds(400);
+
+    public static int LocalParallelism => Math.Clamp(Environment.ProcessorCount * 2, 4, 32);
+
+    public static int NetworkParallelism => 24;
+
+    /// <summary>Options suited to the path: more parallel reads for UNC paths and network drives.</summary>
+    public static ScanOptions ForPath(string path, bool readOwners = false)
+    {
+        var network = NetworkPaths.IsUnc(path) || NetworkPaths.IsNetworkDrive(path);
+        return new ScanOptions
+        {
+            MaxDegreeOfParallelism = network ? NetworkParallelism : LocalParallelism,
+            ReadOwners = readOwners,
+        };
+    }
 }
 
 public sealed class ScanResult
@@ -26,6 +66,12 @@ public sealed class ScanResult
     public bool Cancelled { get; init; }
 
     public required IReadOnlyList<ScanError> Errors { get; init; }
+
+    /// <summary>Owners found in the scan; <see cref="Node.OwnerId"/> is an index into this list. Empty if owners were not read.</summary>
+    public IReadOnlyList<OwnerInfo> Owners { get; init; } = Array.Empty<OwnerInfo>();
+
+    /// <summary>How many folder reads had to be repeated because of network problems.</summary>
+    public long Retries { get; init; }
 }
 
 /// <summary>
@@ -37,23 +83,21 @@ public sealed class DiskScanner
     // Windows cloud-file attributes (OneDrive etc.): file content is not stored locally.
     private const FileAttributes CloudMask = FileAttributes.Offline | (FileAttributes)0x00400000 | (FileAttributes)0x00040000;
 
-    private static readonly EnumerationOptions EnumOptions = new()
-    {
-        RecurseSubdirectories = false,
-        IgnoreInaccessible = false,
-        AttributesToSkip = 0,
-        ReturnSpecialDirectories = false,
-        BufferSize = 64 * 1024,
-    };
+    private readonly IDirectoryLister _lister;
+    private readonly IOwnerProvider? _ownerProvider;
 
-    private readonly record struct Entry(
-        string Name,
-        bool IsDirectory,
-        long Length,
-        FileAttributes Attributes,
-        DateTime Created,
-        DateTime Modified,
-        DateTime Accessed);
+    public DiskScanner()
+        : this(null, null)
+    {
+    }
+
+    /// <param name="lister">Directory listing to use; null = the real file system.</param>
+    /// <param name="ownerProvider">Owner reader to use when owners are requested; null = Windows' NTFS owners.</param>
+    public DiskScanner(IDirectoryLister? lister, IOwnerProvider? ownerProvider = null)
+    {
+        _lister = lister ?? new FileSystemLister();
+        _ownerProvider = ownerProvider;
+    }
 
     private sealed class ScanState
     {
@@ -62,7 +106,9 @@ public sealed class DiskScanner
         public long Bytes;
         public long Pending;
         public long ErrorCount;
+        public long Retries;
         public string Current = string.Empty;
+        public volatile ScanPhase Phase = ScanPhase.Reading;
         public readonly ConcurrentQueue<ScanError> Errors = new();
 
         public void AddError(string path, string message)
@@ -76,7 +122,19 @@ public sealed class DiskScanner
             Interlocked.Read(ref Directories),
             Interlocked.Read(ref Bytes),
             Interlocked.Read(ref ErrorCount),
-            Current);
+            Current,
+            Phase,
+            Interlocked.Read(ref Retries));
+    }
+
+    private sealed class ScanContext
+    {
+        public required BlockingCollection<Node> Queue { get; init; }
+        public required ScanState State { get; init; }
+        public required ScanOptions Options { get; init; }
+        public required CancellationToken Token { get; init; }
+        public IOwnerProvider? OwnerProvider { get; init; }
+        public OwnerCollector? Owners { get; init; }
     }
 
     public Task<ScanResult> ScanAsync(
@@ -88,7 +146,7 @@ public sealed class DiskScanner
         return Task.Run(() => Run(path, options ?? new ScanOptions(), progress, cancellationToken));
     }
 
-    private static ScanResult Run(string path, ScanOptions options, IProgress<ScanProgress>? progress, CancellationToken ct)
+    private ScanResult Run(string path, ScanOptions options, IProgress<ScanProgress>? progress, CancellationToken ct)
     {
         var rootPath = NormalizeRoot(path);
         if (!Directory.Exists(rootPath))
@@ -113,8 +171,24 @@ public sealed class DiskScanner
             // Root metadata is cosmetic; the scan itself reports real access problems.
         }
 
+        IOwnerProvider? ownerProvider = null;
+        if (options.ReadOwners)
+        {
+            ownerProvider = _ownerProvider ?? CreateDefaultOwnerProvider();
+        }
+
         var state = new ScanState { Current = rootPath };
         using var queue = new BlockingCollection<Node>();
+        var context = new ScanContext
+        {
+            Queue = queue,
+            State = state,
+            Options = options,
+            Token = ct,
+            OwnerProvider = ownerProvider,
+            Owners = ownerProvider is null ? null : new OwnerCollector(),
+        };
+
         state.Pending = 1;
         queue.Add(root);
 
@@ -127,13 +201,21 @@ public sealed class DiskScanner
         for (var i = 0; i < workers.Length; i++)
         {
             workers[i] = Task.Factory.StartNew(
-                () => Worker(queue, state, ct),
+                () => Worker(context),
                 CancellationToken.None,
                 TaskCreationOptions.LongRunning,
                 TaskScheduler.Default);
         }
 
         Task.WaitAll(workers);
+
+        IReadOnlyList<OwnerInfo> owners = Array.Empty<OwnerInfo>();
+        if (ownerProvider is not null && context.Owners is not null)
+        {
+            state.Phase = ScanPhase.ResolvingOwners;
+            owners = ResolveOwners(context.Owners.Sids, ownerProvider);
+        }
+
         timer?.Dispose();
         progress?.Report(state.Snapshot());
 
@@ -148,24 +230,56 @@ public sealed class DiskScanner
             Duration = stopwatch.Elapsed,
             Cancelled = ct.IsCancellationRequested,
             Errors = state.Errors.ToArray(),
+            Owners = owners,
+            Retries = Interlocked.Read(ref state.Retries),
         };
     }
 
-    private static void Worker(BlockingCollection<Node> queue, ScanState state, CancellationToken ct)
+    private static IOwnerProvider? CreateDefaultOwnerProvider()
+    {
+        return OperatingSystem.IsWindows() ? new WindowsOwnerProvider() : null;
+    }
+
+    private static IReadOnlyList<OwnerInfo> ResolveOwners(IReadOnlyList<string> sids, IOwnerProvider provider)
+    {
+        var names = new string[sids.Count];
+        Parallel.For(
+            0,
+            sids.Count,
+            new ParallelOptions { MaxDegreeOfParallelism = 8 },
+            i => names[i] = ResolveWithTimeout(provider, sids[i], TimeSpan.FromSeconds(10)));
+        return sids.Select((sid, i) => new OwnerInfo(sid, names[i])).ToList();
+    }
+
+    /// <summary>Looking up a domain account can hang for a long time; the SID itself is shown after the timeout.</summary>
+    private static string ResolveWithTimeout(IOwnerProvider provider, string sid, TimeSpan timeout)
     {
         try
         {
-            foreach (var dir in queue.GetConsumingEnumerable(ct))
+            var task = Task.Run(() => provider.ResolveName(sid));
+            return task.Wait(timeout) && !string.IsNullOrWhiteSpace(task.Result) ? task.Result : sid;
+        }
+        catch (Exception)
+        {
+            return sid;
+        }
+    }
+
+    private void Worker(ScanContext context)
+    {
+        try
+        {
+            foreach (var dir in context.Queue.GetConsumingEnumerable(context.Token))
             {
                 try
                 {
-                    ScanDirectory(dir, queue, state);
+                    ScanDirectory(dir, context);
                 }
                 finally
                 {
-                    if (Interlocked.Decrement(ref state.Pending) == 0)
+                    if (Interlocked.Decrement(ref context.State.Pending) == 0)
                     {
-                        queue.CompleteAdding();
+                        context.Queue.CompleteAdding();
                     }
                 }
             }
@@ -176,76 +290,107 @@ public sealed class DiskScanner
         }
     }
 
-    private static void ScanDirectory(Node dir, BlockingCollection<Node> queue, ScanState state)
+    private void ScanDirectory(Node dir, ScanContext context)
     {
+        var state = context.State;
         var fullPath = dir.FullPath;
         state.Current = fullPath;
 
-        try
+        // Read the whole listing first. If the connection drops half-way, the folder is read again from
+        // scratch, so nothing is counted twice and no half-finished subfolders are queued.
+        var entries = new List<ScanEntry>();
+        Exception? failure = null;
+        var attempts = 0;
+        while (true)
         {
-            var entries = new FileSystemEnumerable<Entry>(
-                fullPath,
-                static (ref FileSystemEntry e) => new Entry(
-                    e.FileName.ToString(),
-                    e.IsDirectory,
-                    e.IsDirectory ? 0 : e.Length,
-                    e.Attributes,
-                    e.CreationTimeUtc.UtcDateTime,
-                    e.LastWriteTimeUtc.UtcDateTime,
-                    e.LastAccessTimeUtc.UtcDateTime),
-                EnumOptions);
-
-            foreach (var e in entries)
+            entries.Clear();
+            failure = null;
+            try
             {
-                var child = new Node(e.Name, e.IsDirectory, dir)
+                foreach (var entry in _lister.List(fullPath))
                 {
-                    Created = e.Created,
-                    Modified = e.Modified,
-                    Accessed = e.Accessed,
-                    Attributes = e.Attributes,
-                };
+                    entries.Add(entry);
+                }
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
 
-                if (e.IsDirectory)
+            if (failure is null
+                || attempts >= context.Options.RetryAttempts
+                || context.Token.IsCancellationRequested
+                || !TransientErrors.IsTransient(failure))
+            {
+                break;
+            }
+
+            attempts++;
+            Interlocked.Increment(ref state.Retries);
+            var delay = TimeSpan.FromTicks(context.Options.RetryDelay.Ticks << (attempts - 1));
+            if (context.Token.WaitHandle.WaitOne(delay))
+            {
+                break; // cancelled while waiting
+            }
+        }
+
+        foreach (var entry in entries)
+        {
+            var child = new Node(entry.Name, entry.IsDirectory, dir)
+            {
+                Created = entry.Created,
+                Modified = entry.Modified,
+                Accessed = entry.Accessed,
+                Attributes = entry.Attributes,
+            };
+
+            var isLink = entry.IsDirectory && (entry.Attributes & FileAttributes.ReparsePoint) != 0;
+            if (context.OwnerProvider is { } provider && context.Owners is { } owners && !isLink)
+            {
+                var sid = provider.GetOwnerSid(Path.Join(fullPath, entry.Name), entry.IsDirectory);
+                if (sid is not null)
                 {
-                    dir.AddChild(child);
-                    Interlocked.Increment(ref state.Directories);
+                    child.OwnerId = owners.GetId(sid);
+                }
+            }
 
-                    if ((e.Attributes & FileAttributes.ReparsePoint) != 0)
-                    {
-                        // Junctions and symlinks are not followed (avoids loops and double counting).
-                        child.Flags |= NodeFlags.ReparsePoint;
-                    }
-                    else
-                    {
-                        Interlocked.Increment(ref state.Pending);
-                        queue.Add(child);
-                    }
+            if (entry.IsDirectory)
+            {
+                dir.AddChild(child);
+                Interlocked.Increment(ref state.Directories);
+
+                if (isLink)
+                {
+                    // Junctions and symlinks are not followed (avoids loops and double counting).
+                    child.Flags |= NodeFlags.ReparsePoint;
                 }
                 else
                 {
-                    var size = e.Length;
-                    if ((e.Attributes & CloudMask) != 0)
-                    {
-                        child.Flags |= NodeFlags.CloudPlaceholder;
-                        size = 0;
-                    }
-
-                    child.Size = size;
-                    dir.AddChild(child);
-                    Interlocked.Increment(ref state.Files);
-                    Interlocked.Add(ref state.Bytes, size);
+                    Interlocked.Increment(ref state.Pending);
+                    context.Queue.Add(child);
                 }
             }
+            else
+            {
+                var size = entry.Length;
+                if ((entry.Attributes & CloudMask) != 0)
+                {
+                    child.Flags |= NodeFlags.CloudPlaceholder;
+                    size = 0;
+                }
+
+                child.Size = size;
+                dir.AddChild(child);
+                Interlocked.Increment(ref state.Files);
+                Interlocked.Add(ref state.Bytes, size);
+            }
         }
-        catch (UnauthorizedAccessException ex)
+
+        if (failure is not null)
         {
-            dir.Flags |= NodeFlags.AccessDenied;
-            state.AddError(fullPath, ex.Message);
-        }
-        catch (Exception ex)
-        {
-            dir.Flags |= NodeFlags.ReadError;
-            state.AddError(fullPath, ex.Message);
+            dir.Flags |= failure is UnauthorizedAccessException ? NodeFlags.AccessDenied : NodeFlags.ReadError;
+            var message = attempts > 0 ? $"{failure.Message} ({attempts + 1}×)" : failure.Message;
+            state.AddError(fullPath, message);
         }
     }
 

@@ -7,7 +7,7 @@ namespace Spaceman.Core.Storage;
 /// <summary>Saves a scan to a SQLite file and loads it again, so large scans do not have to be repeated.</summary>
 public static class ScanStore
 {
-    private const string SchemaVersion = "1";
+    private const string SchemaVersion = "2";
 
     public static void Save(string filePath, ScanResult result)
     {
@@ -34,8 +34,10 @@ public static class ScanStore
                 modified INTEGER NOT NULL,
                 accessed INTEGER NOT NULL,
                 attrs INTEGER NOT NULL,
-                flags INTEGER NOT NULL
+                flags INTEGER NOT NULL,
+                owner INTEGER NOT NULL DEFAULT -1
             );
+            CREATE TABLE owners (id INTEGER PRIMARY KEY, sid TEXT NOT NULL, name TEXT NOT NULL);
             """);
 
         using var transaction = connection.BeginTransaction();
@@ -66,11 +68,22 @@ public static class ScanStore
             cmd.ExecuteNonQuery();
         }
 
+        for (var i = 0; i < result.Owners.Count; i++)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = transaction;
+            cmd.CommandText = "INSERT INTO owners(id, sid, name) VALUES($i, $s, $n)";
+            cmd.Parameters.AddWithValue("$i", (long)i);
+            cmd.Parameters.AddWithValue("$s", result.Owners[i].Sid);
+            cmd.Parameters.AddWithValue("$n", result.Owners[i].Name);
+            cmd.ExecuteNonQuery();
+        }
+
         using var insert = connection.CreateCommand();
         insert.Transaction = transaction;
         insert.CommandText =
-            "INSERT INTO nodes(id, parent_id, name, is_dir, size, files, dirs, created, modified, accessed, attrs, flags) " +
-            "VALUES($id, $parent, $name, $dir, $size, $files, $dirs, $created, $modified, $accessed, $attrs, $flags)";
+            "INSERT INTO nodes(id, parent_id, name, is_dir, size, files, dirs, created, modified, accessed, attrs, flags, owner) " +
+            "VALUES($id, $parent, $name, $dir, $size, $files, $dirs, $created, $modified, $accessed, $attrs, $flags, $owner)";
 
         SqliteParameter Param(string name)
         {
@@ -92,6 +105,7 @@ public static class ScanStore
         var pAccessed = Param("$accessed");
         var pAttrs = Param("$attrs");
         var pFlags = Param("$flags");
+        var pOwner = Param("$owner");
 
         // Pre-order numbering: a parent always has a smaller id than its children.
         long nextId = 1;
@@ -114,6 +128,7 @@ public static class ScanStore
             pAccessed.Value = node.Accessed.Ticks;
             pAttrs.Value = (long)node.Attributes;
             pFlags.Value = (long)node.Flags;
+            pOwner.Value = (long)node.OwnerId;
             insert.ExecuteNonQuery();
 
             var children = node.Children;
@@ -157,12 +172,27 @@ public static class ScanStore
             }
         }
 
+        // Files written by version 1 have neither an owners table nor an owner column.
+        var owners = new List<OwnerInfo>();
+        if (TableExists(connection, "owners"))
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT sid, name FROM owners ORDER BY id";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                owners.Add(new OwnerInfo(reader.GetString(0), reader.GetString(1)));
+            }
+        }
+
+        var hasOwnerColumn = ColumnExists(connection, "nodes", "owner");
         var nodes = new List<Node>();
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText =
-                "SELECT id, parent_id, name, is_dir, size, files, dirs, created, modified, accessed, attrs, flags " +
-                "FROM nodes ORDER BY id";
+                "SELECT id, parent_id, name, is_dir, size, files, dirs, created, modified, accessed, attrs, flags" +
+                (hasOwnerColumn ? ", owner" : string.Empty) +
+                " FROM nodes ORDER BY id";
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
@@ -177,6 +207,7 @@ public static class ScanStore
                     Accessed = new DateTime(reader.GetInt64(9), DateTimeKind.Utc),
                     Attributes = (FileAttributes)reader.GetInt64(10),
                     Flags = (NodeFlags)reader.GetInt64(11),
+                    OwnerId = hasOwnerColumn ? (int)reader.GetInt64(12) : -1,
                 };
                 parent?.AddChild(node);
                 nodes.Add(node);
@@ -196,6 +227,7 @@ public static class ScanStore
             Duration = TimeSpan.FromTicks(long.Parse(meta.GetValueOrDefault("duration_ticks", "0"))),
             Cancelled = meta.GetValueOrDefault("cancelled", "0") == "1",
             Errors = errors,
+            Owners = owners,
         };
     }
 
@@ -205,6 +237,30 @@ public static class ScanStore
         var connection = new SqliteConnection(builder.ToString());
         connection.Open();
         return connection;
+    }
+
+    private static bool TableExists(SqliteConnection connection, string table)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $name";
+        cmd.Parameters.AddWithValue("$name", table);
+        return cmd.ExecuteScalar() is not null;
+    }
+
+    private static bool ColumnExists(SqliteConnection connection, string table, string column)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = $"PRAGMA table_info({table})"; // table is a constant of this class, never user input
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void Execute(SqliteConnection connection, string sql)

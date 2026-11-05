@@ -32,6 +32,9 @@ public sealed class FileFilter
     /// <summary>Only files of this category; null = all.</summary>
     public FileCategory? Category { get; init; }
 
+    /// <summary>Only files of this owner (index into the scan's owner list, -1 = unknown owner); null = all.</summary>
+    public int? OwnerId { get; init; }
+
     /// <summary>Case-insensitive text that must appear in the file name or full path.</summary>
     public string? Text { get; init; }
 
@@ -43,6 +46,11 @@ public sealed class FileFilter
         }
 
         if (Category is { } category && FileCategories.Of(file.Extension) != category)
+        {
+            return false;
+        }
+
+        if (OwnerId is { } owner && file.OwnerId != owner)
         {
             return false;
         }
@@ -66,6 +74,9 @@ public sealed record FileListResult(IReadOnlyList<Node> Items, long TotalCount, 
 public sealed record TypeStat(string Extension, FileCategory Category, long Count, long Size);
 
 public sealed record AgeStat(AgeBucket Bucket, long Count, long Size);
+
+/// <param name="OwnerId">Index into the scan's owner list, or -1 for files whose owner is unknown.</param>
+public sealed record OwnerStat(int OwnerId, long Count, long Size);
 
 /// <summary>Evaluations over a scanned tree. Pure functions, independent of the UI.</summary>
 public static class Analyzer
@@ -179,6 +190,29 @@ public static class Analyzer
             .Select(kv => new TypeStat(kv.Key, FileCategories.Of(kv.Key), kv.Value.Count, kv.Value.Size))
             .OrderByDescending(t => t.Size)
             .ThenBy(t => t.Extension, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>Count and size of files per owner, largest first. Files without a known owner are grouped under -1.</summary>
+    public static IReadOnlyList<OwnerStat> OwnerStats(Node scope, FileFilter filter)
+    {
+        var map = new Dictionary<int, (long Count, long Size)>();
+        foreach (var file in Files(scope))
+        {
+            if (!filter.Matches(file))
+            {
+                continue;
+            }
+
+            var id = file.OwnerId < 0 ? -1 : file.OwnerId;
+            map.TryGetValue(id, out var entry);
+            map[id] = (entry.Count + 1, entry.Size + file.Size);
+        }
+
+        return map
+            .Select(kv => new OwnerStat(kv.Key, kv.Value.Count, kv.Value.Size))
+            .OrderByDescending(o => o.Size)
+            .ThenBy(o => o.OwnerId)
             .ToList();
     }
 
