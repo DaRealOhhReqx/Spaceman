@@ -67,6 +67,10 @@ public partial class SpaceMessageBox : Window
             if (button.IsDefault)
             {
                 defaultButton = button;
+                if (TryFindResource("AccentButtonStyle") is Style accent)
+                {
+                    button.Style = accent; // the answer Enter gives, in violet
+                }
             }
 
             ButtonRow.Children.Add(button);

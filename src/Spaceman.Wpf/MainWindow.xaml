@@ -15,6 +15,11 @@
             <Setter Property="Margin" Value="6,3,0,3" />
             <Setter Property="Padding" Value="10,4" />
         </Style>
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+            <Setter Property="Margin" Value="6,3,0,3" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
         <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="Margin" Value="0,3" />
@@ -97,9 +102,9 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" MinHeight="220" />
+            <RowDefinition Height="5*" MinHeight="200" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="380" MinHeight="140" />
+            <RowDefinition Height="6*" MinHeight="150" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -141,7 +146,7 @@
                     Content="{Binding [Shares], Source={x:Static loc:Loc.Instance}}" />
             <Button Command="{Binding SignInCommand}"
                     Content="{Binding SignInText}" />
-            <Button Command="{Binding ScanCommand}" FontWeight="SemiBold" IsDefault="True"
+            <Button Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" IsDefault="True"
                     Content="{Binding [Scan], Source={x:Static loc:Loc.Instance}}" />
             <Button Command="{Binding CancelCommand}"
                     Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
@@ -578,7 +583,7 @@
                 <TabItem Header="{Binding [TabDuplicates], Source={x:Static loc:Loc.Instance}}">
                     <DockPanel DataContext="{Binding Duplicates}">
                         <WrapPanel DockPanel.Dock="Top" Margin="4,6,4,2">
-                            <Button Margin="0" FontWeight="SemiBold" Command="{Binding FindCommand}"
+                            <Button Margin="0,3,0,3" Style="{StaticResource PrimaryButton}" Command="{Binding FindCommand}"
                                     Content="{Binding [DupFind], Source={x:Static loc:Loc.Instance}}" />
                             <Button Command="{Binding CancelCommand}"
                                     Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
@@ -631,7 +636,7 @@
                                 <ComboBoxItem Content="{Binding [DupToRecycle], Source={x:Static loc:Loc.Instance}}" />
                                 <ComboBoxItem Content="{Binding [DupPermanent], Source={x:Static loc:Loc.Instance}}" />
                             </ComboBox>
-                            <Button Margin="16,0,0,0" FontWeight="SemiBold" Command="{Binding CleanupCommand}"
+                            <Button Margin="16,3,0,3" Style="{StaticResource PrimaryButton}" Command="{Binding CleanupCommand}"
                                     Content="{Binding [DupCleanup], Source={x:Static loc:Loc.Instance}}" />
                         </WrapPanel>
 
