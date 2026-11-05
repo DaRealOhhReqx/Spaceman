@@ -32,4 +32,16 @@ public sealed class NodeActionsTests
         var selection = new List<object> { new Row(a), new Row(folder), new Row(b), new Row(a) };
         Assert.Equal(new[] { a, b }, NodeActions.FilesFrom(selection));
     }
+
+    [Fact]
+    public void NodeFrom_AcceptsARowOrANodeItself()
+    {
+        var a = Item("a");
+
+        Assert.Same(a, NodeActions.NodeFrom(new Row(a)));
+        Assert.Same(a, NodeActions.NodeFrom(a));
+        Assert.Null(NodeActions.NodeFrom("something else"));
+        Assert.Same(a, Assert.Single(NodeActions.FilesFrom(a)));
+        Assert.Empty(NodeActions.FilesFrom(Item("dir", directory: true)));
+    }
 }

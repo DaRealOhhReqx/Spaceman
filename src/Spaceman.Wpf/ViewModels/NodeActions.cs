@@ -15,12 +15,22 @@ public static class NodeActions
     /// <summary>Set by the main view model: true while something is running that must not be disturbed.</summary>
     public static Func<bool> IsBusy { get; set; } = () => false;
 
+    /// <summary>The single file or folder in a menu parameter: a row, or a node itself. Null if there is none.</summary>
+    public static Node? NodeFrom(object? parameter) => parameter switch
+    {
+        INodeItem { Node: { } node } => node,
+        Node node => node,
+        _ => null,
+    };
+
     /// <summary>The files in a menu parameter: one row, or a list of selected rows. Folders are left out.</summary>
     public static IReadOnlyList<Node> FilesFrom(object? parameter)
     {
         switch (parameter)
         {
             case INodeItem { Node: { IsDirectory: false } single }:
+                return new[] { single };
+            case Node { IsDirectory: false } single:
                 return new[] { single };
             case IList list:
                 return list.OfType<INodeItem>()

@@ -203,6 +203,19 @@ public sealed class TreemapControl : FrameworkElement
         HoveredNode = null;
     }
 
+    protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseRightButtonDown(e);
+
+        // The context menu acts on the hovered node, so make sure that is the rectangle that was clicked.
+        var node = HitTest(e.GetPosition(this));
+        HoveredNode = node;
+        if (node is not null)
+        {
+            NodeClicked?.Invoke(this, node);
+        }
+    }
+
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);

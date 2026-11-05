@@ -25,7 +25,10 @@ public partial class MainWindow : Window
         {
             grid.MouseDoubleClick += FileGrid_MouseDoubleClick;
             grid.PreviewMouseRightButtonDown += FileGrid_PreviewMouseRightButtonDown;
+            grid.PreviewKeyDown += FileGrid_PreviewKeyDown;
         }
+
+        FolderTree.PreviewKeyDown += FolderTree_PreviewKeyDown;
     }
 
     private static void TreeItem_Selected(object sender, RoutedEventArgs e)
@@ -56,6 +59,34 @@ public partial class MainWindow : Window
             {
                 grid.SelectedItem = row.Item; // inside a multi-selection the selection stays, so the menu acts on all of it
             }
+        }
+    }
+
+    private static void FileGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete && sender is DataGrid grid)
+        {
+            DeleteWithKeyboard(grid.SelectedItems, e);
+        }
+    }
+
+    private static void FolderTree_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete && sender is TreeView tree)
+        {
+            DeleteWithKeyboard(tree.SelectedItem, e);
+        }
+    }
+
+    /// <summary>Del moves the selected files to the recycle bin, Shift+Del deletes them for good (both ask first).</summary>
+    private static void DeleteWithKeyboard(object? selection, KeyEventArgs e)
+    {
+        var permanent = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        var command = permanent ? NodeViewModel.DeletePermanentlyCommand : NodeViewModel.DeleteToRecycleCommand;
+        if (command.CanExecute(selection))
+        {
+            command.Execute(selection);
+            e.Handled = true;
         }
     }
 

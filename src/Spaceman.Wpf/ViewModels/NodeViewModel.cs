@@ -40,7 +40,7 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
     /// <summary>Context menu command: shows the item in Windows Explorer. Parameter: an <see cref="INodeItem"/> (tree row or list row).</summary>
     public static ICommand OpenInExplorerCommand { get; } = new RelayCommand(parameter =>
     {
-        if (parameter is not INodeItem { Node: { } node })
+        if (NodeActions.NodeFrom(parameter) is not { } node)
         {
             return;
         }
@@ -58,7 +58,7 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
     /// <summary>Context menu command: copies the full path to the clipboard. Parameter: an <see cref="INodeItem"/> (tree row or list row).</summary>
     public static ICommand CopyPathCommand { get; } = new RelayCommand(parameter =>
     {
-        if (parameter is not INodeItem { Node: { } node })
+        if (NodeActions.NodeFrom(parameter) is not { } node)
         {
             return;
         }

@@ -16,6 +16,7 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\Spaceman.exe
+SetupIconFile=..\src\Spaceman.Wpf\Assets\Spaceman.ico
 OutputDir=output
 OutputBaseFilename=Spaceman-Setup-{#AppVersion}
 Compression=lzma2

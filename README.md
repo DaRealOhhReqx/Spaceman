@@ -24,7 +24,8 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Gelesen wird, was bereits auf dem Laufwerk steht: Änderungen von vor wenigen Sekunden können fehlen oder alte Größen zeigen.
 
 ### Einzelne Dateien löschen
-- Rechtsklick auf eine Datei im Baum oder in den Listen (größte/alte Dateien, Duplikate): **„In den Papierkorb verschieben…“** oder **„Endgültig löschen…“**. In den Listen lassen sich mit Strg/Umschalt mehrere Dateien markieren.
+- Rechtsklick auf eine Datei im Baum, in der Treemap oder in den Listen (größte/alte Dateien, Duplikate): **„In den Papierkorb verschieben…“** oder **„Endgültig löschen…“**. In den Listen lassen sich mit Strg/Umschalt mehrere Dateien markieren.
+- Tastatur in Baum und Listen: **Entf** = in den Papierkorb, **Umschalt+Entf** = endgültig löschen (beides mit Rückfrage).
 - Vorher kommt immer eine Rückfrage mit Pfad und Größe; Dateien in Systembereichen (Windows, Programme, ProgramData) bekommen eine zusätzliche Warnung.
 - Auf Netzlaufwerken gibt es keinen Papierkorb: dort geht nur „Endgültig löschen…“. Ordner werden nicht gelöscht.
 - Danach werden Baum, Größen, Listen und die Duplikat-Gruppen aktualisiert, und es wird ein Protokoll geschrieben (`%LocalAppData%\Spaceman\logs`).

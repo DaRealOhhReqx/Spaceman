@@ -67,10 +67,10 @@
             <Separator />
             <MenuItem Command="{x:Static vm:NodeViewModel.DeleteToRecycleCommand}"
                       CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                      Header="{Binding [MenuDelete], Source={x:Static loc:Loc.Instance}}" />
+                      Header="{Binding [MenuDelete], Source={x:Static loc:Loc.Instance}}" InputGestureText="Del" />
             <MenuItem Command="{x:Static vm:NodeViewModel.DeletePermanentlyCommand}"
                       CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                      Header="{Binding [MenuDeletePermanent], Source={x:Static loc:Loc.Instance}}" />
+                      Header="{Binding [MenuDeletePermanent], Source={x:Static loc:Loc.Instance}}" InputGestureText="Shift+Del" />
         </ContextMenu>
     </Window.Resources>
 
@@ -182,10 +182,10 @@
                                     <Separator />
                                     <MenuItem Command="{x:Static vm:NodeViewModel.DeleteToRecycleCommand}"
                                               CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                              Header="{Binding [MenuDelete], Source={x:Static loc:Loc.Instance}}" />
+                                              Header="{Binding [MenuDelete], Source={x:Static loc:Loc.Instance}}" InputGestureText="Del" />
                                     <MenuItem Command="{x:Static vm:NodeViewModel.DeletePermanentlyCommand}"
                                               CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                              Header="{Binding [MenuDeletePermanent], Source={x:Static loc:Loc.Instance}}" />
+                                              Header="{Binding [MenuDeletePermanent], Source={x:Static loc:Loc.Instance}}" InputGestureText="Shift+Del" />
                                 </ContextMenu>
                             </Setter.Value>
                         </Setter>
@@ -240,7 +240,25 @@
                                     AgeBasis="{Binding Analysis.AgeBasis}"
                                     OwnerBrushes="{Binding Analysis.OwnerBrushes}"
                                     Revision="{Binding TreemapRevision}"
-                                    HoveredNode="{Binding HoveredNode, Mode=OneWayToSource}" />
+                                    HoveredNode="{Binding HoveredNode, Mode=OneWayToSource}">
+                    <ctl:TreemapControl.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Command="{x:Static vm:NodeViewModel.OpenInExplorerCommand}"
+                                      CommandParameter="{Binding PlacementTarget.HoveredNode, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      Header="{Binding [OpenInExplorer], Source={x:Static loc:Loc.Instance}}" />
+                            <MenuItem Command="{x:Static vm:NodeViewModel.CopyPathCommand}"
+                                      CommandParameter="{Binding PlacementTarget.HoveredNode, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      Header="{Binding [CopyPath], Source={x:Static loc:Loc.Instance}}" />
+                            <Separator />
+                            <MenuItem Command="{x:Static vm:NodeViewModel.DeleteToRecycleCommand}"
+                                      CommandParameter="{Binding PlacementTarget.HoveredNode, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      Header="{Binding [MenuDelete], Source={x:Static loc:Loc.Instance}}" />
+                            <MenuItem Command="{x:Static vm:NodeViewModel.DeletePermanentlyCommand}"
+                                      CommandParameter="{Binding PlacementTarget.HoveredNode, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      Header="{Binding [MenuDeletePermanent], Source={x:Static loc:Loc.Instance}}" />
+                        </ContextMenu>
+                    </ctl:TreemapControl.ContextMenu>
+                </ctl:TreemapControl>
 
                 <ItemsControl Grid.Row="2" Margin="0,6,0,0" ItemsSource="{Binding Legend}">
                     <ItemsControl.ItemsPanel>
