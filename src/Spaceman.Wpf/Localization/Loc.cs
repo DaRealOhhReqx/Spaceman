@@ -126,6 +126,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["CredNote"] = ("Gelten nur für diese Sitzung. Das Passwort wird nie gespeichert und nur an Windows übergeben, wenn ein Netzwerkpfad gescannt wird.", "Used for this session only. The password is never saved and only handed to Windows when a network path is scanned."),
         ["CredSignOut"] = ("Abmelden", "Sign out"),
         ["Ok"] = ("OK", "OK"),
+        ["Yes"] = ("Ja", "Yes"),
+        ["No"] = ("Nein", "No"),
         ["SharesTitle"] = ("Freigaben eines Servers", "Shares of a server"),
         ["SharesServer"] = ("Server", "Server"),
         ["SharesLoad"] = ("Laden", "Load"),

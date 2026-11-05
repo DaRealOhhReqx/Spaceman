@@ -51,7 +51,7 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SpaceMessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     });
 
@@ -70,7 +70,7 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
         catch (Exception ex)
         {
             // The clipboard can be locked by another process.
-            MessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SpaceMessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     });
 

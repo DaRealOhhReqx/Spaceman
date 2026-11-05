@@ -71,11 +71,11 @@ public sealed class DuplicatesViewModel : ViewModelBase
 
     /// <summary>Asks a yes/no question (text, title). Replaceable, so tests do not open dialogs.</summary>
     public Func<string, string, bool> Confirm { get; set; } = (text, title) =>
-        MessageBox.Show(text, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        SpaceMessageBox.Show(text, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     /// <summary>Shows information (text, title). Replaceable, so tests do not open dialogs.</summary>
     public Action<string, string> Notify { get; set; } = (text, title) =>
-        MessageBox.Show(text, title, MessageBoxButton.OK, MessageBoxImage.Information);
+        SpaceMessageBox.Show(text, title, MessageBoxButton.OK, MessageBoxImage.Information);
 
     /// <summary>Folder for the cleanup logs.</summary>
     public string LogDirectory { get; set; } = Path.Combine(

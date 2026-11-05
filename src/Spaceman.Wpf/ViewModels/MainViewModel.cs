@@ -327,7 +327,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             var text = ex.ErrorCode == 1219 ? $"{ex.Message}{Environment.NewLine}{Loc.T("NetHint1219")}" : ex.Message;
             StatusText = text;
-            MessageBox.Show(text, Loc.T("SignIn"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            SpaceMessageBox.Show(text, Loc.T("SignIn"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception ex)
         {
@@ -492,11 +492,11 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>Asks a yes/no question (text, title). Replaceable, so tests do not open dialogs.</summary>
     public Func<string, string, bool> Confirm { get; set; } = (text, title) =>
-        MessageBox.Show(text, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        SpaceMessageBox.Show(text, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     /// <summary>Shows information (text, title). Replaceable, so tests do not open dialogs.</summary>
     public Action<string, string> Notify { get; set; } = (text, title) =>
-        MessageBox.Show(text, title, MessageBoxButton.OK, MessageBoxImage.Information);
+        SpaceMessageBox.Show(text, title, MessageBoxButton.OK, MessageBoxImage.Information);
 
     /// <summary>Folder for the logs of deletions.</summary>
     public string LogDirectory { get; set; } = Path.Combine(
@@ -622,7 +622,7 @@ public sealed class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             StatusText = $"{Loc.T("ReportFailed")}: {ex.Message}";
-            MessageBox.Show(ex.Message, Loc.T("ReportFailed"), MessageBoxButton.OK, MessageBoxImage.Error);
+            SpaceMessageBox.Show(ex.Message, Loc.T("ReportFailed"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -796,7 +796,7 @@ public sealed class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             StatusText = ex.Message;
-            MessageBox.Show(ex.Message, Loc.T("ExportList"), MessageBoxButton.OK, MessageBoxImage.Error);
+            SpaceMessageBox.Show(ex.Message, Loc.T("ExportList"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -939,7 +939,7 @@ public sealed class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             StatusText = ex.Message;
-            MessageBox.Show(ex.Message, Loc.T("ExportCsv"), MessageBoxButton.OK, MessageBoxImage.Error);
+            SpaceMessageBox.Show(ex.Message, Loc.T("ExportCsv"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -971,7 +971,7 @@ public sealed class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             StatusText = ex.Message;
-            MessageBox.Show(ex.Message, Loc.T("SaveScan"), MessageBoxButton.OK, MessageBoxImage.Error);
+            SpaceMessageBox.Show(ex.Message, Loc.T("SaveScan"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -998,7 +998,7 @@ public sealed class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             StatusText = ex.Message;
-            MessageBox.Show(ex.Message, Loc.T("LoadScan"), MessageBoxButton.OK, MessageBoxImage.Error);
+            SpaceMessageBox.Show(ex.Message, Loc.T("LoadScan"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
