@@ -16,7 +16,8 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 | **Bericht als Excel oder PDF** („Bericht (Excel/PDF)…“): Zusammenfassung, Treemap-Bild, Ordner, größte/alte Dateien, Dateitypen, Alter, Besitzer, Duplikate – mit dem Umfang und den Filtern der Auswertungs-Tabs | ✅ |
 | **Schnell-Scan (MFT)** für lokale NTFS-Laufwerke: liest die Dateitabelle direkt, in Sekunden statt Minuten | ✅ |
 | **Installer** (`Spaceman-Setup-….exe`): ohne Administratorrechte, Startmenü-Eintrag, optional Desktop-Symbol, Deinstallation über „Apps & Features“ | ✅ |
-| **Space-Design**: Sternenhimmel als Hintergrund, dunkle Oberfläche in Navy/Violett/Cyan, Astronaut mit Besen als Symbol | ✅ |
+| **Space-Design**: funkelnder Sternenhimmel mit Sternschnuppen, HUD-Panels, Astronaut mit Besen als Symbol | ✅ |
+| **Der Spaceman auf der Speicherkarte**: fegt gelöschte Dateien mit dem Besen weg, scannt mit Radar, weicht der Maus aus | ✅ |
 
 ### Schnell-Scan (MFT)
 - Nur mit **Administratorrechten** („Als Administrator neu starten“), nur für **lokale NTFS-Laufwerke** und nicht zusammen mit „Besitzer erfassen“. Sonst läuft automatisch der normale Scan; die Statuszeile nennt den Grund.
@@ -47,8 +48,16 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Für manche Dateien sind Administratorrechte nötig: „Als Administrator neu starten“ in der Werkzeugleiste. (Dann sind verbundene Netzlaufwerke wie `Z:` nicht sichtbar, UNC-Pfade schon.)
 
 ### Design
-- Weltraum-Thema: Sternenhimmel mit Nebel als Hintergrund, halbtransparente dunkle Panels, Violett/Cyan als Leuchtfarben, dunkle Titelleiste (Windows 10/11).
+- Weltraum-Thema: Sternenhimmel mit Nebel als Hintergrund, einige Sterne funkeln, ab und zu fliegt eine Sternschnuppe vorbei. Halbtransparente Panels im HUD-Stil (leuchtender Rand, Eckwinkel, Titel), Violett/Cyan als Leuchtfarben, dunkle Titelleiste (Windows 10/11).
+- Kopfzeile mit schwebendem Logo und leuchtendem „S P A C E M A N“-Schriftzug; Symbole auf den Schaltflächen.
+- Speicherkarte: Kacheln mit Kissen-Schattierung, die Kachel unter der Maus leuchtet, die gewählte hat einen Rahmen.
 - Das Symbol (`tools/make-icon.py` zeichnet es und schreibt `Spaceman.ico` und `Assets/Logo.png`): ein Astronaut, der mit einem Besen den Staub wegfegt.
+
+### Der Spaceman auf der Speicherkarte
+- Er schwebt in einer Ecke der Speicherkarte und fliegt in die andere Ecke, wenn die Maus ihm zu nahe kommt; ab und zu fegt er ein bisschen.
+- Beim Scannen fliegt er mit Radarwellen über die Karte, darunter steht der Fortschritt.
+- Werden Dateien gelöscht (einzeln oder per Duplikat-Bereinigung), fliegt er zu jeder gelöschten Kachel und fegt sie zu Staub weg; danach steht da, wie viel Platz frei wurde.
+- Klicks gehen durch ihn hindurch auf die Karte. Ist in Windows „Animationen anzeigen“ ausgeschaltet, bleibt er ruhig stehen und die Sterne funkeln nicht.
 - Bedienelemente (Schaltflächen, Listen, Tabellen, Menüs) kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Farbpalette; Farben und Panels stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
 - Der Build gibt einige Screenshots der Oberfläche als Text (Base64) ins Build-Protokoll aus, damit man das Aussehen auch ohne Artefakt-Download prüfen kann.
 
