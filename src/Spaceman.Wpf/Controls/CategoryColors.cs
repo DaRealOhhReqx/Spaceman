@@ -1,4 +1,5 @@
 using System.Windows.Media;
+using Spaceman.Core.Analysis;
 using Spaceman.Core.Util;
 
 namespace Spaceman.Wpf.Controls;
@@ -20,7 +21,19 @@ public static class CategoryColors
         [FileCategory.Other] = Frozen("#7A8794"),
     };
 
+    private static readonly Dictionary<AgeBucket, Brush> AgeBrushes = new()
+    {
+        [AgeBucket.Under1Month] = Frozen("#3A9B6F"),
+        [AgeBucket.Under6Months] = Frozen("#8DAA3C"),
+        [AgeBucket.Under1Year] = Frozen("#D0A52E"),
+        [AgeBucket.Years1To3] = Frozen("#D0702E"),
+        [AgeBucket.Over3Years] = Frozen("#C0504D"),
+        [AgeBucket.Unknown] = Frozen("#7A8794"),
+    };
+
     public static Brush For(FileCategory category) => Brushes[category];
+
+    public static Brush ForAge(AgeBucket bucket) => AgeBrushes[bucket];
 
     private static Brush Frozen(string hex)
     {

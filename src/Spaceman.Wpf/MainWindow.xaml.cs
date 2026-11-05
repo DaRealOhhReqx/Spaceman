@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using Spaceman.Wpf.ViewModels;
 
 namespace Spaceman.Wpf;
@@ -18,6 +20,12 @@ public partial class MainWindow : Window
         // Registered here (not as EventSetter in the XAML style): event handlers inside styles
         // break the generated XAML connector.
         FolderTree.AddHandler(TreeViewItem.SelectedEvent, new RoutedEventHandler(TreeItem_Selected));
+
+        foreach (var grid in new[] { LargestGrid, OldGrid })
+        {
+            grid.MouseDoubleClick += FileGrid_MouseDoubleClick;
+            grid.PreviewMouseRightButtonDown += FileGrid_PreviewMouseRightButtonDown;
+        }
     }
 
     private static void TreeItem_Selected(object sender, RoutedEventArgs e)
@@ -26,5 +34,42 @@ public partial class MainWindow : Window
         {
             item.BringIntoView();
         }
+    }
+
+    /// <summary>Double click on a file in a list: show it in the tree and the treemap.</summary>
+    private void FileGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is DataGrid grid
+            && FindAncestor<DataGridRow>(e.OriginalSource as DependencyObject) is not null
+            && grid.SelectedItem is FileRow { Node: { } node })
+        {
+            _viewModel.GoTo(node);
+        }
+    }
+
+    /// <summary>A right click selects the row under the mouse, so the context menu acts on it.</summary>
+    private static void FileGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is DataGrid grid && FindAncestor<DataGridRow>(e.OriginalSource as DependencyObject) is { } row)
+        {
+            grid.SelectedItem = row.Item;
+        }
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? element) where T : DependencyObject
+    {
+        while (element is not null)
+        {
+            if (element is T match)
+            {
+                return match;
+            }
+
+            element = element is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        return null;
     }
 }

@@ -9,7 +9,7 @@ using Spaceman.Wpf.Localization;
 namespace Spaceman.Wpf.ViewModels;
 
 /// <summary>A row of the folder tree. Children are created lazily when a folder is expanded.</summary>
-public sealed class NodeViewModel : ViewModelBase
+public sealed class NodeViewModel : ViewModelBase, INodeItem
 {
     /// <summary>Folders with more children show only the largest ones plus a "… N more" row.</summary>
     private const int MaxChildren = 3000;
@@ -37,10 +37,10 @@ public sealed class NodeViewModel : ViewModelBase
         _label = label;
     }
 
-    /// <summary>Context menu command: shows the item in Windows Explorer. Parameter: the <see cref="NodeViewModel"/>.</summary>
+    /// <summary>Context menu command: shows the item in Windows Explorer. Parameter: an <see cref="INodeItem"/> (tree row or list row).</summary>
     public static ICommand OpenInExplorerCommand { get; } = new RelayCommand(parameter =>
     {
-        if (parameter is not NodeViewModel { Node: { } node })
+        if (parameter is not INodeItem { Node: { } node })
         {
             return;
         }
@@ -55,10 +55,10 @@ public sealed class NodeViewModel : ViewModelBase
         }
     });
 
-    /// <summary>Context menu command: copies the full path to the clipboard. Parameter: the <see cref="NodeViewModel"/>.</summary>
+    /// <summary>Context menu command: copies the full path to the clipboard. Parameter: an <see cref="INodeItem"/> (tree row or list row).</summary>
     public static ICommand CopyPathCommand { get; } = new RelayCommand(parameter =>
     {
-        if (parameter is not NodeViewModel { Node: { } node })
+        if (parameter is not INodeItem { Node: { } node })
         {
             return;
         }

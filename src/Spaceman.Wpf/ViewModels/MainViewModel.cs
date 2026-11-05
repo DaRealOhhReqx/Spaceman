@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
+using Spaceman.Core.Analysis;
 using Spaceman.Core.Export;
 using Spaceman.Core.Model;
 using Spaceman.Core.Scanning;
@@ -26,6 +27,7 @@ public sealed class MainViewModel : ViewModelBase
     private bool _selectingFromTreemap;
     private int _languageIndex;
     private int _errorCount;
+    private int _colorModeIndex;
     private Node? _treemapRoot;
     private Node? _selectedNode;
     private Node? _hoveredNode;
@@ -42,12 +44,8 @@ public sealed class MainViewModel : ViewModelBase
         _scanPath = _settings.LastPath ?? Drives.FirstOrDefault() ?? @"C:\";
         _statusText = Loc.T("Ready");
 
-        foreach (var category in Enum.GetValues<FileCategory>())
-        {
-            Legend.Add(new LegendItem("Cat" + category, CategoryColors.For(category)));
-        }
-
-        Legend.Add(new LegendItem("CatFolder", CategoryColors.Folder));
+        Analysis = new AnalysisViewModel();
+        UpdateLegend();
 
         Loc.Instance.PropertyChanged += (_, _) =>
         {
@@ -57,6 +55,7 @@ public sealed class MainViewModel : ViewModelBase
             }
 
             Raise(nameof(ErrorsButtonText));
+            Analysis.Refresh(); // list texts (dates, names of age classes, ...) depend on the language
         };
 
         ScanCommand = new RelayCommand(async _ => await ScanAsync(), _ => !IsScanning);
@@ -67,6 +66,7 @@ public sealed class MainViewModel : ViewModelBase
         LoadScanCommand = new RelayCommand(async _ => await LoadScanAsync(), _ => !IsScanning);
         UpCommand = new RelayCommand(_ => GoUp(), _ => TreemapRoot?.Parent is not null);
         ShowErrorsCommand = new RelayCommand(_ => ShowErrors(), _ => _errorCount > 0);
+        ExportListCommand = new RelayCommand(_ => ExportList(), _ => TreemapRoot is not null && !IsScanning);
     }
 
     public ObservableCollection<string> Drives { get; }
@@ -83,6 +83,25 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand LoadScanCommand { get; }
     public ICommand UpCommand { get; }
     public ICommand ShowErrorsCommand { get; }
+    public ICommand ExportListCommand { get; }
+
+    public AnalysisViewModel Analysis { get; }
+
+    /// <summary>0 = color treemap by file type, 1 = by age.</summary>
+    public int ColorModeIndex
+    {
+        get => _colorModeIndex;
+        set
+        {
+            if (Set(ref _colorModeIndex, value))
+            {
+                Raise(nameof(ColorMode));
+                UpdateLegend();
+            }
+        }
+    }
+
+    public TreemapColorMode ColorMode => _colorModeIndex == 1 ? TreemapColorMode.Age : TreemapColorMode.Type;
 
     public string ScanPath
     {
@@ -130,6 +149,7 @@ public sealed class MainViewModel : ViewModelBase
             if (Set(ref _treemapRoot, value))
             {
                 Raise(nameof(BreadcrumbText));
+                Analysis.SetCurrent(value);
             }
         }
     }
@@ -217,6 +237,7 @@ public sealed class MainViewModel : ViewModelBase
 
         SelectedNode = null;
         TreemapRoot = root;
+        Analysis.SetContext(root, root);
 
         var c = Loc.Instance.Culture;
         var headline = result.Cancelled ? Loc.T("ScanCancelled") : Loc.T("ScanDone");
@@ -235,6 +256,75 @@ public sealed class MainViewModel : ViewModelBase
 
         // Selecting a folder shows its content; selecting a file shows its folder with the file highlighted.
         TreemapRoot = node.IsDirectory ? node : node.Parent ?? node;
+    }
+
+    /// <summary>Shows a file or folder (e.g. from an analysis list) in the tree and the treemap.</summary>
+    public void GoTo(Node node)
+    {
+        _selectingFromTreemap = true;
+        try
+        {
+            TreemapRoot = node.IsDirectory ? node : node.Parent ?? node;
+            SelectedNode = node;
+            SelectInTree(node);
+        }
+        finally
+        {
+            _selectingFromTreemap = false;
+        }
+    }
+
+    private void UpdateLegend()
+    {
+        Legend.Clear();
+        if (_colorModeIndex == 1)
+        {
+            foreach (var bucket in Enum.GetValues<AgeBucket>())
+            {
+                Legend.Add(new LegendItem("Age" + bucket, CategoryColors.ForAge(bucket)));
+            }
+        }
+        else
+        {
+            foreach (var category in Enum.GetValues<FileCategory>())
+            {
+                Legend.Add(new LegendItem("Cat" + category, CategoryColors.For(category)));
+            }
+        }
+
+        Legend.Add(new LegendItem("CatFolder", CategoryColors.Folder));
+    }
+
+    private void ExportList()
+    {
+        var export = Analysis.BuildExport();
+        if (export is null)
+        {
+            return;
+        }
+
+        var (fileName, headers, rows) = export.Value;
+        var dialog = new SaveFileDialog
+        {
+            Filter = "CSV (*.csv)|*.csv",
+            FileName = fileName,
+            DefaultExt = ".csv",
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            CsvTable.Export(dialog.FileName, headers, rows, CsvExporter.ListSeparator(Loc.Instance.Culture));
+            StatusText = $"{Loc.T("ExportDone")}: {dialog.FileName}";
+        }
+        catch (Exception ex)
+        {
+            StatusText = ex.Message;
+            MessageBox.Show(ex.Message, Loc.T("ExportList"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     /// <summary>Called by the treemap: single click selects the clicked rectangle in the tree.</summary>

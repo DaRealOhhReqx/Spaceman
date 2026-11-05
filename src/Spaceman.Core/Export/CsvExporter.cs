@@ -81,13 +81,14 @@ public static class CsvExporter
         }
     }
 
-    private static char ListSeparator(CultureInfo culture)
+    /// <summary>Column separator for a culture: ";" for German, "," for English.</summary>
+    public static char ListSeparator(CultureInfo culture)
     {
         var separator = culture.TextInfo.ListSeparator.Trim();
         return separator.Length == 1 ? separator[0] : ';';
     }
 
-    private static string Escape(string value, char delimiter)
+    internal static string Escape(string value, char delimiter)
     {
         if (value.IndexOfAny(new[] { delimiter, '"', '\r', '\n' }) < 0)
         {

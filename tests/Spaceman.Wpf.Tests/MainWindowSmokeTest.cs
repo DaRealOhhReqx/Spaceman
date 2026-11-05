@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Spaceman.Core.Analysis;
 using Spaceman.Wpf.ViewModels;
 
 namespace Spaceman.Wpf.Tests;
@@ -83,9 +84,76 @@ public sealed class MainWindowSmokeTest
             Screenshot(window, Path.Combine(shots, "3-subfolder-de.png"));
 
             vm.UpCommand.Execute(null);
-            vm.LanguageIndex = 1;
+
+            // --- Phase 2: analysis tabs ---
+            var analysis = vm.Analysis;
+            Pump(() => !analysis.IsBusy && analysis.LargestFiles.Count > 0, TimeSpan.FromSeconds(30));
+            Assert.Equal(18, analysis.LargestFiles.Count);
+            Assert.Equal("film.mp4", analysis.LargestFiles[0].Name);
+            Assert.Contains(analysis.Types, t => t.Stat.Extension == ".jpg" && t.Stat.Count == 3);
+            Assert.Equal(6, analysis.Ages.Count);
+            Assert.Equal(15, analysis.Ages.Single(a => a.Stat.Bucket == AgeBucket.Under1Month).Stat.Count);
+            Assert.Equal(3, analysis.Ages.Single(a => a.Stat.Bucket == AgeBucket.Over3Years).Stat.Count);
+            Assert.Equal(3, analysis.OldFiles.Count); // default threshold: older than 1 year
+
+            for (var tab = 0; tab < 4; tab++)
+            {
+                analysis.SelectedTab = tab;
+                Pump(() => false, TimeSpan.FromMilliseconds(400));
+                Screenshot(window, Path.Combine(shots, $"5-tab{tab}-de.png"));
+            }
+
+            // Filters: images only, then a text search
+            analysis.SelectedTab = 0;
+            analysis.TypeFilterIndex = 2; // Images
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
+            Assert.Equal(4, analysis.LargestFiles.Count);
+            Assert.All(analysis.LargestFiles, r => Assert.Contains(r.Node!.Extension, new[] { ".jpg", ".png" }));
+            analysis.TypeFilterIndex = 0;
+            analysis.SearchText = "strand";
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
+            Assert.Equal(3, analysis.LargestFiles.Count);
+            analysis.SearchText = string.Empty;
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
+
+            // Scope "current folder" follows the treemap folder
+            analysis.ScopeIndex = 1;
+            vm.GoTo(vm.TreemapRoot!.Children.First(c => c.IsDirectory && c.Name == "Fotos"));
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
+            Assert.Equal(4, analysis.LargestFiles.Count);
+            analysis.ScopeIndex = 0;
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
+
+            // Jump from a list row to the file
+            var target = analysis.OldFiles[0].Node!;
+            vm.GoTo(target);
+            Assert.Same(target.Parent, vm.TreemapRoot);
+            Assert.Same(target, vm.SelectedNode);
+
+            // Treemap colored by age
+            vm.GoTo(vm.TreemapRoot!.Parent ?? vm.TreemapRoot);
+            vm.ColorModeIndex = 1;
             Pump(() => false, TimeSpan.FromMilliseconds(500));
-            Screenshot(window, Path.Combine(shots, "4-english.png"));
+            Screenshot(window, Path.Combine(shots, "6-color-by-age.png"));
+
+            // Export data for every tab can be built
+            for (var tab = 0; tab < 4; tab++)
+            {
+                analysis.SelectedTab = tab;
+                var export = analysis.BuildExport();
+                Assert.NotNull(export);
+                Assert.NotEmpty(export!.Value.Rows);
+            }
+
+            vm.LanguageIndex = 1;
+            Pump(() => false, TimeSpan.FromMilliseconds(600));
+            Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
+            Screenshot(window, Path.Combine(shots, "7-english.png"));
 
             vm.LanguageIndex = 0;
             window.Close();
@@ -134,6 +202,14 @@ public sealed class MainWindowSmokeTest
         File(@"Code\main.cs", 30);
         File(@"Code\config.json", 8);
         File(@"zufall.bin", 150);
+
+        // Make three files old, so the "old files" list has content.
+        var old = DateTime.UtcNow.AddYears(-4);
+        foreach (var relative in new[] { @"Archive\alt.7z", @"Dokumente\bericht.pdf", @"Videos\clip.mkv" })
+        {
+            System.IO.File.SetLastWriteTimeUtc(Path.Combine(root, relative), old);
+        }
+
         return root;
     }
 

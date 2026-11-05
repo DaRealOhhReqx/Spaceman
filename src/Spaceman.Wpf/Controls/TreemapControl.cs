@@ -2,11 +2,21 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using Spaceman.Core.Analysis;
 using Spaceman.Core.Model;
 using Spaceman.Core.Treemap;
 using Spaceman.Core.Util;
 
 namespace Spaceman.Wpf.Controls;
+
+public enum TreemapColorMode
+{
+    /// <summary>Color files by their type (images, video, ...).</summary>
+    Type,
+
+    /// <summary>Color files by their age.</summary>
+    Age,
+}
 
 /// <summary>Draws a squarified treemap of <see cref="Root"/>. Single click selects, double click opens a folder.</summary>
 public sealed class TreemapControl : FrameworkElement
@@ -23,6 +33,14 @@ public sealed class TreemapControl : FrameworkElement
     public static readonly DependencyProperty HoveredNodeProperty = DependencyProperty.Register(
         nameof(HoveredNode), typeof(Node), typeof(TreemapControl),
         new FrameworkPropertyMetadata(null));
+
+    public static readonly DependencyProperty ColorModeProperty = DependencyProperty.Register(
+        nameof(ColorMode), typeof(TreemapColorMode), typeof(TreemapControl),
+        new FrameworkPropertyMetadata(TreemapColorMode.Type, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty AgeBasisProperty = DependencyProperty.Register(
+        nameof(AgeBasis), typeof(AgeBasis), typeof(TreemapControl),
+        new FrameworkPropertyMetadata(AgeBasis.Modified, FrameworkPropertyMetadataOptions.AffectsRender));
 
     private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x24)));
     private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(110, 0, 0, 0), 0.6);
@@ -50,6 +68,19 @@ public sealed class TreemapControl : FrameworkElement
     {
         get => (Node?)GetValue(HoveredNodeProperty);
         set => SetValue(HoveredNodeProperty, value);
+    }
+
+    public TreemapColorMode ColorMode
+    {
+        get => (TreemapColorMode)GetValue(ColorModeProperty);
+        set => SetValue(ColorModeProperty, value);
+    }
+
+    /// <summary>Which timestamp decides the age color (only used with <see cref="TreemapColorMode.Age"/>).</summary>
+    public AgeBasis AgeBasis
+    {
+        get => (AgeBasis)GetValue(AgeBasisProperty);
+        set => SetValue(AgeBasisProperty, value);
     }
 
     public event EventHandler<Node>? NodeClicked;
@@ -84,6 +115,9 @@ public sealed class TreemapControl : FrameworkElement
         }
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var colorMode = ColorMode;
+        var ageBasis = AgeBasis;
+        var nowUtc = DateTime.UtcNow;
         var labels = 0;
         Rect? selected = null;
         var selectedNode = SelectedNode;
@@ -93,7 +127,7 @@ public sealed class TreemapControl : FrameworkElement
             var rect = new Rect(r.X, r.Y, r.Width, r.Height);
             if (r.IsLeaf)
             {
-                dc.DrawRectangle(BrushFor(r.Node), BorderPen, rect);
+                dc.DrawRectangle(BrushFor(r.Node, colorMode, ageBasis, nowUtc), BorderPen, rect);
                 if (labels < 400 && r.Width > 70 && r.Height > 16)
                 {
                     var text = new FormattedText(
@@ -181,11 +215,16 @@ public sealed class TreemapControl : FrameworkElement
         return null;
     }
 
-    private static Brush BrushFor(Node node)
+    private static Brush BrushFor(Node node, TreemapColorMode mode, AgeBasis ageBasis, DateTime nowUtc)
     {
         if (node.IsDirectory)
         {
             return CategoryColors.Folder;
+        }
+
+        if (mode == TreemapColorMode.Age)
+        {
+            return CategoryColors.ForAge(Analyzer.BucketOf(Analyzer.DateOf(node, ageBasis), nowUtc));
         }
 
         var ext = node.Extension;

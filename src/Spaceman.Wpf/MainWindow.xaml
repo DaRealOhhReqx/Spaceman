@@ -5,7 +5,7 @@
         xmlns:loc="clr-namespace:Spaceman.Wpf.Localization"
         xmlns:vm="clr-namespace:Spaceman.Wpf.ViewModels"
         Title="{Binding [AppTitle], Source={x:Static loc:Loc.Instance}}"
-        Width="1300" Height="800" MinWidth="900" MinHeight="520"
+        Width="1300" Height="900" MinWidth="900" MinHeight="620"
         FontFamily="Segoe UI" FontSize="13">
 
     <Window.Resources>
@@ -20,12 +20,59 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <!-- Analysis tables -->
+        <Style TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="CanUserAddRows" Value="False" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#E4E4E4" />
+            <Setter Property="SelectionMode" Value="Single" />
+            <Setter Property="SelectionUnit" Value="FullRow" />
+            <Setter Property="RowHeaderWidth" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="EnableRowVirtualization" Value="True" />
+        </Style>
+        <Style x:Key="RightText" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="Padding" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="FilterLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="12,0,4,0" />
+            <Setter Property="Foreground" Value="Gray" />
+        </Style>
+        <Style x:Key="BusyText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="Gray" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Analysis.IsBusy}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <ContextMenu x:Key="FileMenu" x:Shared="False">
+            <MenuItem Command="{x:Static vm:NodeViewModel.OpenInExplorerCommand}"
+                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      Header="{Binding [OpenInExplorer], Source={x:Static loc:Loc.Instance}}" />
+            <MenuItem Command="{x:Static vm:NodeViewModel.CopyPathCommand}"
+                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      Header="{Binding [CopyPath], Source={x:Static loc:Loc.Instance}}" />
+        </ContextMenu>
     </Window.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="*" MinHeight="220" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="300" MinHeight="140" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -120,6 +167,14 @@
                     <Button DockPanel.Dock="Left" Margin="0,0,8,0" Content="↑"
                             Command="{Binding UpCommand}"
                             ToolTip="{Binding [Up], Source={x:Static loc:Loc.Instance}}" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                        <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" Foreground="Gray"
+                                   Text="{Binding [ColorBy], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBox Width="110" SelectedIndex="{Binding ColorModeIndex}">
+                            <ComboBoxItem Content="{Binding [ColorType], Source={x:Static loc:Loc.Instance}}" />
+                            <ComboBoxItem Content="{Binding [ColorAge], Source={x:Static loc:Loc.Instance}}" />
+                        </ComboBox>
+                    </StackPanel>
                     <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                Text="{Binding BreadcrumbText}" />
                 </DockPanel>
@@ -127,6 +182,8 @@
                 <ctl:TreemapControl x:Name="TreemapView" Grid.Row="1"
                                     Root="{Binding TreemapRoot}"
                                     SelectedNode="{Binding SelectedNode}"
+                                    ColorMode="{Binding ColorMode}"
+                                    AgeBasis="{Binding Analysis.AgeBasis}"
                                     HoveredNode="{Binding HoveredNode, Mode=OneWayToSource}" />
 
                 <ItemsControl Grid.Row="2" Margin="0,6,0,0" ItemsSource="{Binding Legend}">
@@ -147,8 +204,188 @@
             </Grid>
         </Grid>
 
+        <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+
+        <!-- Analysis: filters + tabs -->
+        <DockPanel Grid.Row="3" Margin="8,0,8,4">
+            <WrapPanel DockPanel.Dock="Top" Margin="0,2,0,6">
+                <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,4,0"
+                           Text="{Binding [Scope], Source={x:Static loc:Loc.Instance}}" />
+                <ComboBox Width="130" SelectedIndex="{Binding Analysis.ScopeIndex}">
+                    <ComboBoxItem Content="{Binding [ScopeAll], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [ScopeCurrent], Source={x:Static loc:Loc.Instance}}" />
+                </ComboBox>
+
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [MinSize], Source={x:Static loc:Loc.Instance}}" />
+                <ComboBox Width="80" SelectedIndex="{Binding Analysis.MinSizeIndex}">
+                    <ComboBoxItem Content="{Binding [MinSizeAll], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="≥ 1 MB" />
+                    <ComboBoxItem Content="≥ 10 MB" />
+                    <ComboBoxItem Content="≥ 100 MB" />
+                    <ComboBoxItem Content="≥ 1 GB" />
+                </ComboBox>
+
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [TypeFilter], Source={x:Static loc:Loc.Instance}}" />
+                <!-- Order must match the FileCategory enum: Other, Images, Video, Audio, Archives, Documents, Code, Programs -->
+                <ComboBox Width="110" SelectedIndex="{Binding Analysis.TypeFilterIndex}">
+                    <ComboBoxItem Content="{Binding [TypeAll], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [CatOther], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [CatImages], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [CatVideo], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [CatAudio], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [CatArchives], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [CatDocuments], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [CatCode], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [CatPrograms], Source={x:Static loc:Loc.Instance}}" />
+                </ComboBox>
+
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [Search], Source={x:Static loc:Loc.Instance}}" />
+                <TextBox Width="150" VerticalContentAlignment="Center"
+                         Text="{Binding Analysis.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [TopCount], Source={x:Static loc:Loc.Instance}}" />
+                <ComboBox Width="70" SelectedIndex="{Binding Analysis.TopCountIndex}">
+                    <ComboBoxItem Content="100" />
+                    <ComboBoxItem Content="1000" />
+                    <ComboBoxItem Content="10000" />
+                </ComboBox>
+
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [DateBasis], Source={x:Static loc:Loc.Instance}}" />
+                <ComboBox Width="110" SelectedIndex="{Binding Analysis.AgeBasisIndex}">
+                    <ComboBoxItem Content="{Binding [BasisModified], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [BasisCreated], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [BasisAccessed], Source={x:Static loc:Loc.Instance}}" />
+                </ComboBox>
+
+                <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [OlderThan], Source={x:Static loc:Loc.Instance}}" />
+                <ComboBox Width="90" SelectedIndex="{Binding Analysis.ThresholdIndex}">
+                    <ComboBoxItem Content="{Binding [Months6], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [Years1], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [Years2], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [Years3], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [Years5], Source={x:Static loc:Loc.Instance}}" />
+                    <ComboBoxItem Content="{Binding [Years10], Source={x:Static loc:Loc.Instance}}" />
+                </ComboBox>
+
+                <Button Margin="16,0,0,0" Command="{Binding ExportListCommand}"
+                        Content="{Binding [ExportList], Source={x:Static loc:Loc.Instance}}" />
+                <TextBlock Style="{StaticResource BusyText}"
+                           Text="{Binding [Calculating], Source={x:Static loc:Loc.Instance}}" />
+            </WrapPanel>
+
+            <TabControl SelectedIndex="{Binding Analysis.SelectedTab}">
+                <!-- Largest files -->
+                <TabItem Header="{Binding [TabLargest], Source={x:Static loc:Loc.Instance}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="Gray"
+                                   Text="{Binding Analysis.LargestSummary}" />
+                        <DataGrid x:Name="LargestGrid" ItemsSource="{Binding Analysis.LargestFiles}"
+                                  ContextMenu="{StaticResource FileMenu}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="220" Binding="{Binding Name}"
+                                                    Header="{Binding [ColName], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="90" Binding="{Binding SizeText}" SortMemberPath="SizeBytes"
+                                                    ElementStyle="{StaticResource RightText}"
+                                                    Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="140" Binding="{Binding DateText}" SortMemberPath="Date"
+                                                    Header="{Binding [DateBasis], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Folder}"
+                                                    Header="{Binding [Path], Source={x:Static loc:Loc.Instance}}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- Old files -->
+                <TabItem Header="{Binding [TabOld], Source={x:Static loc:Loc.Instance}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Margin="4,3,4,0" Foreground="Gray"
+                                   Text="{Binding Analysis.OldSummary}" />
+                        <DataGrid x:Name="OldGrid" ItemsSource="{Binding Analysis.OldFiles}"
+                                  ContextMenu="{StaticResource FileMenu}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="220" Binding="{Binding Name}"
+                                                    Header="{Binding [ColName], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="90" Binding="{Binding SizeText}" SortMemberPath="SizeBytes"
+                                                    ElementStyle="{StaticResource RightText}"
+                                                    Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="140" Binding="{Binding DateText}" SortMemberPath="Date"
+                                                    Header="{Binding [DateBasis], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Folder}"
+                                                    Header="{Binding [Path], Source={x:Static loc:Loc.Instance}}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- File types -->
+                <TabItem Header="{Binding [TabTypes], Source={x:Static loc:Loc.Instance}}">
+                    <DataGrid ItemsSource="{Binding Analysis.Types}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Width="130" Binding="{Binding ExtensionText}"
+                                                Header="{Binding [ColExt], Source={x:Static loc:Loc.Instance}}" />
+                            <DataGridTextColumn Width="130" Binding="{Binding CategoryText}"
+                                                Header="{Binding [ColCategory], Source={x:Static loc:Loc.Instance}}" />
+                            <DataGridTextColumn Width="100" Binding="{Binding CountText}" SortMemberPath="Count"
+                                                ElementStyle="{StaticResource RightText}"
+                                                Header="{Binding [ColCount], Source={x:Static loc:Loc.Instance}}" />
+                            <DataGridTextColumn Width="100" Binding="{Binding SizeText}" SortMemberPath="SizeBytes"
+                                                ElementStyle="{StaticResource RightText}"
+                                                Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
+                            <DataGridTemplateColumn Width="*" SortMemberPath="Percent"
+                                                    Header="{Binding [ColShare], Source={x:Static loc:Loc.Instance}}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="2,1">
+                                            <ProgressBar Height="16" Maximum="100" Value="{Binding Percent, Mode=OneWay}" />
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Text="{Binding PercentText}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </TabItem>
+
+                <!-- Age -->
+                <TabItem Header="{Binding [TabAge], Source={x:Static loc:Loc.Instance}}">
+                    <DataGrid ItemsSource="{Binding Analysis.Ages}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Width="160" Binding="{Binding Label}"
+                                                Header="{Binding [ColAgeClass], Source={x:Static loc:Loc.Instance}}" />
+                            <DataGridTextColumn Width="100" Binding="{Binding CountText}" SortMemberPath="Count"
+                                                ElementStyle="{StaticResource RightText}"
+                                                Header="{Binding [ColCount], Source={x:Static loc:Loc.Instance}}" />
+                            <DataGridTextColumn Width="100" Binding="{Binding SizeText}" SortMemberPath="SizeBytes"
+                                                ElementStyle="{StaticResource RightText}"
+                                                Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
+                            <DataGridTemplateColumn Width="*" SortMemberPath="Percent"
+                                                    Header="{Binding [ColShare], Source={x:Static loc:Loc.Instance}}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="2,1">
+                                            <ProgressBar Height="16" Maximum="100" Value="{Binding Percent, Mode=OneWay}" />
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Text="{Binding PercentText}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+
         <!-- Status bar -->
-        <StatusBar Grid.Row="2">
+        <StatusBar Grid.Row="4">
             <StatusBarItem DockPanel.Dock="Right">
                 <TextBlock Text="{Binding HoverText}" TextTrimming="CharacterEllipsis" MaxWidth="600" />
             </StatusBarItem>
