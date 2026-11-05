@@ -31,6 +31,16 @@ public static class CategoryColors
         [AgeBucket.Unknown] = Frozen("#7A8794"),
     };
 
+    /// <summary>Colors for the largest owners (distinct hues, dark enough for white labels).</summary>
+    public static readonly IReadOnlyList<Brush> OwnerPalette = new[]
+    {
+        Frozen("#4E79A7"), Frozen("#E07B39"), Frozen("#59A14F"), Frozen("#D1504F"),
+        Frozen("#9A6FB0"), Frozen("#3E9E9A"), Frozen("#B8942A"), Frozen("#C8648A"),
+    };
+
+    /// <summary>Everyone who did not get a color of their own, and files with an unknown owner.</summary>
+    public static readonly Brush OwnerOther = Frozen("#7A8794");
+
     public static Brush For(FileCategory category) => Brushes[category];
 
     public static Brush ForAge(AgeBucket bucket) => AgeBrushes[bucket];

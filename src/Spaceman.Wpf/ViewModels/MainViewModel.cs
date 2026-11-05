@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -6,6 +7,7 @@ using Microsoft.Win32;
 using Spaceman.Core.Analysis;
 using Spaceman.Core.Export;
 using Spaceman.Core.Model;
+using Spaceman.Core.Network;
 using Spaceman.Core.Scanning;
 using Spaceman.Core.Storage;
 using Spaceman.Core.Util;
@@ -28,6 +30,9 @@ public sealed class MainViewModel : ViewModelBase
     private int _languageIndex;
     private int _errorCount;
     private int _colorModeIndex;
+    private bool _readOwners;
+    private string? _netUser;
+    private string? _netPassword; // only kept in memory for this session, never saved
     private Node? _treemapRoot;
     private Node? _selectedNode;
     private Node? _hoveredNode;
@@ -36,6 +41,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         Loc.Instance.Language = _settings.Language;
         _languageIndex = Loc.Instance.Language == "en" ? 1 : 0;
+        _readOwners = _settings.ReadOwners;
 
         Drives = new ObservableCollection<string>(
             DriveInfo.GetDrives()
@@ -55,7 +61,16 @@ public sealed class MainViewModel : ViewModelBase
             }
 
             Raise(nameof(ErrorsButtonText));
-            Analysis.Refresh(); // list texts (dates, names of age classes, ...) depend on the language
+            Raise(nameof(SignInText));
+            Analysis.OnLanguageChanged(); // list texts (dates, names of age classes, owner filter, ...) depend on the language
+        };
+
+        Analysis.OwnerPaletteChanged += (_, _) =>
+        {
+            if (_colorModeIndex == 2)
+            {
+                UpdateLegend();
+            }
         };
 
         ScanCommand = new RelayCommand(async _ => await ScanAsync(), _ => !IsScanning);
@@ -67,6 +82,8 @@ public sealed class MainViewModel : ViewModelBase
         UpCommand = new RelayCommand(_ => GoUp(), _ => TreemapRoot?.Parent is not null);
         ShowErrorsCommand = new RelayCommand(_ => ShowErrors(), _ => _errorCount > 0);
         ExportListCommand = new RelayCommand(_ => ExportList(), _ => TreemapRoot is not null && !IsScanning);
+        SignInCommand = new RelayCommand(_ => SignIn(), _ => !IsScanning);
+        SharesCommand = new RelayCommand(_ => ShowShares(null), _ => !IsScanning);
     }
 
     public ObservableCollection<string> Drives { get; }
@@ -84,10 +101,12 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand UpCommand { get; }
     public ICommand ShowErrorsCommand { get; }
     public ICommand ExportListCommand { get; }
+    public ICommand SignInCommand { get; }
+    public ICommand SharesCommand { get; }
 
     public AnalysisViewModel Analysis { get; }
 
-    /// <summary>0 = color treemap by file type, 1 = by age.</summary>
+    /// <summary>0 = color treemap by file type, 1 = by age, 2 = by owner.</summary>
     public int ColorModeIndex
     {
         get => _colorModeIndex;
@@ -101,7 +120,30 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    public TreemapColorMode ColorMode => _colorModeIndex == 1 ? TreemapColorMode.Age : TreemapColorMode.Type;
+    public TreemapColorMode ColorMode => _colorModeIndex switch
+    {
+        1 => TreemapColorMode.Age,
+        2 => TreemapColorMode.Owner,
+        _ => TreemapColorMode.Type,
+    };
+
+    /// <summary>Read the owner of every file while scanning (slower).</summary>
+    public bool ReadOwners
+    {
+        get => _readOwners;
+        set
+        {
+            if (Set(ref _readOwners, value))
+            {
+                _settings.ReadOwners = value;
+                _settings.Save();
+            }
+        }
+    }
+
+    public bool HasCredentials => !string.IsNullOrEmpty(_netUser);
+
+    public string SignInText => HasCredentials ? $"{Loc.T("SignedInAs")} {_netUser}" : Loc.T("SignIn");
 
     public string ScanPath
     {
@@ -196,21 +238,44 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
+        // "\\server" alone cannot be scanned; offer the shares of that server instead.
+        if (NetworkPaths.IsServerOnly(path))
+        {
+            StatusText = Loc.T("ServerOnlyHint");
+            ShowShares(NetworkPaths.GetServer(path));
+            return;
+        }
+
         IsScanning = true;
         _cts = new CancellationTokenSource();
         var culture = Loc.Instance.Culture;
         StatusText = Loc.T("Scanning");
 
-        var progress = new Progress<ScanProgress>(p =>
-            StatusText = $"{Loc.T("Scanning")} {p.Files.ToString("N0", culture)} {Loc.T("Files")} · " +
-                         $"{SizeFormatter.Format(p.Bytes, culture)} · {p.CurrentDirectory}");
+        var progress = new Progress<ScanProgress>(p => StatusText = DescribeProgress(p, culture));
 
+        NetworkConnection? connection = null;
         try
         {
-            var result = await new DiskScanner().ScanAsync(path, null, progress, _cts.Token);
+            // With credentials, connect to the share first (like "net use"), and disconnect again afterwards.
+            if (HasCredentials && NetworkPaths.GetShareRoot(path) is { } shareRoot)
+            {
+                StatusText = string.Format(culture, Loc.T("ConnectingTo"), shareRoot);
+                var user = _netUser;
+                var password = _netPassword;
+                connection = await Task.Run(() => NetworkConnection.Connect(shareRoot, user, password));
+            }
+
+            var options = ScanOptions.ForPath(path, ReadOwners);
+            var result = await new DiskScanner().ScanAsync(path, options, progress, _cts.Token);
             SetResult(result);
             _settings.LastPath = path;
             _settings.Save();
+        }
+        catch (NetworkConnectionException ex)
+        {
+            var text = ex.ErrorCode == 1219 ? $"{ex.Message}{Environment.NewLine}{Loc.T("NetHint1219")}" : ex.Message;
+            StatusText = text;
+            MessageBox.Show(text, Loc.T("SignIn"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception ex)
         {
@@ -218,9 +283,61 @@ public sealed class MainViewModel : ViewModelBase
         }
         finally
         {
+            connection?.Dispose();
             IsScanning = false;
             _cts?.Dispose();
             _cts = null;
+        }
+    }
+
+    private static string DescribeProgress(ScanProgress p, CultureInfo culture)
+    {
+        if (p.Phase == ScanPhase.ResolvingOwners)
+        {
+            return Loc.T("ResolvingOwners");
+        }
+
+        var text = $"{Loc.T("Scanning")} {p.Files.ToString("N0", culture)} {Loc.T("Files")} · {SizeFormatter.Format(p.Bytes, culture)}";
+        if (p.Retries > 0)
+        {
+            text += $" · {p.Retries.ToString("N0", culture)} {Loc.T("Retries")}";
+        }
+
+        return $"{text} · {p.CurrentDirectory}";
+    }
+
+    private static Window? OwnerWindow() => Application.Current?.MainWindow is { IsVisible: true } window ? window : null;
+
+    private void SignIn()
+    {
+        var dialog = new CredentialsWindow(_netUser) { Owner = OwnerWindow() };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        if (dialog.SignedOut)
+        {
+            _netUser = null;
+            _netPassword = null;
+        }
+        else if (!string.IsNullOrWhiteSpace(dialog.UserName))
+        {
+            _netUser = dialog.UserName;
+            _netPassword = dialog.Password;
+        }
+
+        Raise(nameof(HasCredentials));
+        Raise(nameof(SignInText));
+    }
+
+    private void ShowShares(string? server)
+    {
+        var start = server ?? NetworkPaths.GetServer(ScanPath) ?? string.Empty;
+        var dialog = new SharesWindow(start, _netUser, _netPassword) { Owner = OwnerWindow() };
+        if (dialog.ShowDialog() == true && dialog.SelectedPath is { } selected)
+        {
+            ScanPath = selected;
         }
     }
 
@@ -237,13 +354,17 @@ public sealed class MainViewModel : ViewModelBase
 
         SelectedNode = null;
         TreemapRoot = root;
-        Analysis.SetContext(root, root);
+        Analysis.SetContext(root, root, result.Owners);
 
         var c = Loc.Instance.Culture;
         var headline = result.Cancelled ? Loc.T("ScanCancelled") : Loc.T("ScanDone");
         StatusText = $"{headline}: {root.FileCount.ToString("N0", c)} {Loc.T("Files")}, " +
                      $"{root.DirectoryCount.ToString("N0", c)} {Loc.T("Folders")}, " +
                      $"{SizeFormatter.Format(root.Size, c)} · {result.Duration.TotalSeconds.ToString("0.0", c)} s";
+        if (result.Retries > 0)
+        {
+            StatusText += $" · {result.Retries.ToString("N0", c)} {Loc.T("Retries")}";
+        }
     }
 
     private void OnTreeSelected(Node node)
@@ -282,6 +403,20 @@ public sealed class MainViewModel : ViewModelBase
             foreach (var bucket in Enum.GetValues<AgeBucket>())
             {
                 Legend.Add(new LegendItem("Age" + bucket, CategoryColors.ForAge(bucket)));
+            }
+        }
+        else if (_colorModeIndex == 2)
+        {
+            if (!Analysis.HasOwners)
+            {
+                Legend.Add(new LegendItem("NoOwnerData", CategoryColors.OwnerOther));
+            }
+
+            foreach (var entry in Analysis.OwnerLegend)
+            {
+                Legend.Add(entry.Name is null
+                    ? new LegendItem("OwnerLegendOthers", entry.Brush)
+                    : LegendItem.Literal(entry.Name, entry.Brush));
             }
         }
         else

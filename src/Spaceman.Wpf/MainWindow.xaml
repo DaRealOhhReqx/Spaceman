@@ -83,10 +83,17 @@
                       Text="{Binding ScanPath, UpdateSourceTrigger=PropertyChanged}" />
             <Button Command="{Binding BrowseCommand}"
                     Content="{Binding [Browse], Source={x:Static loc:Loc.Instance}}" />
+            <Button Command="{Binding SharesCommand}"
+                    Content="{Binding [Shares], Source={x:Static loc:Loc.Instance}}" />
+            <Button Command="{Binding SignInCommand}"
+                    Content="{Binding SignInText}" />
             <Button Command="{Binding ScanCommand}" FontWeight="SemiBold" IsDefault="True"
                     Content="{Binding [Scan], Source={x:Static loc:Loc.Instance}}" />
             <Button Command="{Binding CancelCommand}"
                     Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
+            <CheckBox Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding ReadOwners}"
+                      ToolTip="{Binding [ReadOwnersHint], Source={x:Static loc:Loc.Instance}}"
+                      Content="{Binding [ReadOwners], Source={x:Static loc:Loc.Instance}}" />
             <Button Margin="18,0,0,0" Command="{Binding SaveScanCommand}"
                     Content="{Binding [SaveScan], Source={x:Static loc:Loc.Instance}}" />
             <Button Command="{Binding LoadScanCommand}"
@@ -173,6 +180,7 @@
                         <ComboBox Width="110" SelectedIndex="{Binding ColorModeIndex}">
                             <ComboBoxItem Content="{Binding [ColorType], Source={x:Static loc:Loc.Instance}}" />
                             <ComboBoxItem Content="{Binding [ColorAge], Source={x:Static loc:Loc.Instance}}" />
+                            <ComboBoxItem Content="{Binding [ColorOwner], Source={x:Static loc:Loc.Instance}}" />
                         </ComboBox>
                     </StackPanel>
                     <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -184,6 +192,7 @@
                                     SelectedNode="{Binding SelectedNode}"
                                     ColorMode="{Binding ColorMode}"
                                     AgeBasis="{Binding Analysis.AgeBasis}"
+                                    OwnerBrushes="{Binding Analysis.OwnerBrushes}"
                                     HoveredNode="{Binding HoveredNode, Mode=OneWayToSource}" />
 
                 <ItemsControl Grid.Row="2" Margin="0,6,0,0" ItemsSource="{Binding Legend}">
@@ -242,6 +251,11 @@
                 </ComboBox>
 
                 <TextBlock Style="{StaticResource FilterLabel}"
+                           Text="{Binding [OwnerFilter], Source={x:Static loc:Loc.Instance}}" />
+                <ComboBox Width="150" ItemsSource="{Binding Analysis.OwnerChoices}"
+                          SelectedIndex="{Binding Analysis.OwnerFilterIndex}" />
+
+                <TextBlock Style="{StaticResource FilterLabel}"
                            Text="{Binding [Search], Source={x:Static loc:Loc.Instance}}" />
                 <TextBox Width="150" VerticalContentAlignment="Center"
                          Text="{Binding Analysis.SearchText, UpdateSourceTrigger=PropertyChanged}" />
@@ -295,6 +309,8 @@
                                                     Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
                                 <DataGridTextColumn Width="140" Binding="{Binding DateText}" SortMemberPath="Date"
                                                     Header="{Binding [DateBasis], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="150" Binding="{Binding OwnerText}"
+                                                    Header="{Binding [ColOwner], Source={x:Static loc:Loc.Instance}}" />
                                 <DataGridTextColumn Width="*" Binding="{Binding Folder}"
                                                     Header="{Binding [Path], Source={x:Static loc:Loc.Instance}}" />
                             </DataGrid.Columns>
@@ -317,6 +333,8 @@
                                                     Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
                                 <DataGridTextColumn Width="140" Binding="{Binding DateText}" SortMemberPath="Date"
                                                     Header="{Binding [DateBasis], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="150" Binding="{Binding OwnerText}"
+                                                    Header="{Binding [ColOwner], Source={x:Static loc:Loc.Instance}}" />
                                 <DataGridTextColumn Width="*" Binding="{Binding Folder}"
                                                     Header="{Binding [Path], Source={x:Static loc:Loc.Instance}}" />
                             </DataGrid.Columns>
@@ -380,6 +398,49 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+                </TabItem>
+
+                <!-- Owners -->
+                <TabItem Header="{Binding [TabOwners], Source={x:Static loc:Loc.Instance}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Margin="6,6,6,2" Foreground="DarkOrange" TextWrapping="Wrap"
+                                   Text="{Binding [NoOwnerData], Source={x:Static loc:Loc.Instance}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Analysis.HasOwners}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <DataGrid ItemsSource="{Binding Analysis.Owners}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="260" Binding="{Binding Name}"
+                                                    Header="{Binding [ColOwner], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="100" Binding="{Binding CountText}" SortMemberPath="Count"
+                                                    ElementStyle="{StaticResource RightText}"
+                                                    Header="{Binding [ColCount], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTextColumn Width="100" Binding="{Binding SizeText}" SortMemberPath="SizeBytes"
+                                                    ElementStyle="{StaticResource RightText}"
+                                                    Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
+                                <DataGridTemplateColumn Width="*" SortMemberPath="Percent"
+                                                        Header="{Binding [ColShare], Source={x:Static loc:Loc.Instance}}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="2,1">
+                                                <ProgressBar Height="16" Maximum="100" Value="{Binding Percent, Mode=OneWay}" />
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Text="{Binding PercentText}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
                 </TabItem>
             </TabControl>
         </DockPanel>

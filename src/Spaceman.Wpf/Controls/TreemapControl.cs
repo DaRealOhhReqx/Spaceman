@@ -16,6 +16,9 @@ public enum TreemapColorMode
 
     /// <summary>Color files by their age.</summary>
     Age,
+
+    /// <summary>Color files by their owner (needs a scan with "read owners").</summary>
+    Owner,
 }
 
 /// <summary>Draws a squarified treemap of <see cref="Root"/>. Single click selects, double click opens a folder.</summary>
@@ -41,6 +44,10 @@ public sealed class TreemapControl : FrameworkElement
     public static readonly DependencyProperty AgeBasisProperty = DependencyProperty.Register(
         nameof(AgeBasis), typeof(AgeBasis), typeof(TreemapControl),
         new FrameworkPropertyMetadata(AgeBasis.Modified, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty OwnerBrushesProperty = DependencyProperty.Register(
+        nameof(OwnerBrushes), typeof(IReadOnlyDictionary<int, Brush>), typeof(TreemapControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
     private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x24)));
     private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(110, 0, 0, 0), 0.6);
@@ -83,6 +90,13 @@ public sealed class TreemapControl : FrameworkElement
         set => SetValue(AgeBasisProperty, value);
     }
 
+    /// <summary>Color per owner id (only used with <see cref="TreemapColorMode.Owner"/>); owners not listed get a neutral color.</summary>
+    public IReadOnlyDictionary<int, Brush>? OwnerBrushes
+    {
+        get => (IReadOnlyDictionary<int, Brush>?)GetValue(OwnerBrushesProperty);
+        set => SetValue(OwnerBrushesProperty, value);
+    }
+
     public event EventHandler<Node>? NodeClicked;
 
     public event EventHandler<Node>? NodeActivated;
@@ -117,6 +131,7 @@ public sealed class TreemapControl : FrameworkElement
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var colorMode = ColorMode;
         var ageBasis = AgeBasis;
+        var ownerBrushes = OwnerBrushes;
         var nowUtc = DateTime.UtcNow;
         var labels = 0;
         Rect? selected = null;
@@ -127,7 +142,7 @@ public sealed class TreemapControl : FrameworkElement
             var rect = new Rect(r.X, r.Y, r.Width, r.Height);
             if (r.IsLeaf)
             {
-                dc.DrawRectangle(BrushFor(r.Node, colorMode, ageBasis, nowUtc), BorderPen, rect);
+                dc.DrawRectangle(BrushFor(r.Node, colorMode, ageBasis, nowUtc, ownerBrushes), BorderPen, rect);
                 if (labels < 400 && r.Width > 70 && r.Height > 16)
                 {
                     var text = new FormattedText(
@@ -215,11 +230,23 @@ public sealed class TreemapControl : FrameworkElement
         return null;
     }
 
-    private static Brush BrushFor(Node node, TreemapColorMode mode, AgeBasis ageBasis, DateTime nowUtc)
+    private static Brush BrushFor(
+        Node node,
+        TreemapColorMode mode,
+        AgeBasis ageBasis,
+        DateTime nowUtc,
+        IReadOnlyDictionary<int, Brush>? ownerBrushes)
     {
         if (node.IsDirectory)
         {
             return CategoryColors.Folder;
+        }
+
+        if (mode == TreemapColorMode.Owner)
+        {
+            return ownerBrushes is not null && ownerBrushes.TryGetValue(node.OwnerId, out var ownerBrush)
+                ? ownerBrush
+                : CategoryColors.OwnerOther;
         }
 
         if (mode == TreemapColorMode.Age)

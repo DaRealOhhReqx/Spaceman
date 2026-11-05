@@ -173,17 +173,28 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
 
 public sealed class LegendItem : ViewModelBase
 {
-    private readonly string _key;
+    private readonly string? _key;
+    private readonly string? _literal;
 
-    public LegendItem(string labelKey, System.Windows.Media.Brush brush)
+    private LegendItem(string? key, string? literal, System.Windows.Media.Brush brush)
     {
-        _key = labelKey;
+        _key = key;
+        _literal = literal;
         Brush = brush;
     }
 
+    /// <summary>A legend entry whose text is looked up in the current language.</summary>
+    public LegendItem(string labelKey, System.Windows.Media.Brush brush)
+        : this(labelKey, null, brush)
+    {
+    }
+
+    /// <summary>A legend entry with a fixed text (e.g. a user name).</summary>
+    public static LegendItem Literal(string text, System.Windows.Media.Brush brush) => new(null, text, brush);
+
     public System.Windows.Media.Brush Brush { get; }
 
-    public string Label => Loc.T(_key);
+    public string Label => _literal ?? Loc.T(_key ?? string.Empty);
 
     public void Refresh() => Raise(nameof(Label));
 }

@@ -1,13 +1,19 @@
 using System.Globalization;
+using System.Windows.Media;
 using Spaceman.Core.Analysis;
 using Spaceman.Core.Model;
+using Spaceman.Core.Scanning;
 using Spaceman.Core.Util;
+using Spaceman.Wpf.Controls;
 using Spaceman.Wpf.Localization;
 
 namespace Spaceman.Wpf.ViewModels;
 
+/// <summary>One entry of the treemap legend in "color by owner" mode. A null name stands for "all other owners".</summary>
+public sealed record OwnerLegendEntry(string? Name, Brush Brush);
+
 /// <summary>
-/// Filters and results of the analysis tabs (largest files, old files, file types, age).
+/// Filters and results of the analysis tabs (largest files, old files, file types, age, owners).
 /// Results are recalculated in the background whenever the scan, the folder or a filter changes.
 /// </summary>
 public sealed class AnalysisViewModel : ViewModelBase
@@ -21,29 +27,42 @@ public sealed class AnalysisViewModel : ViewModelBase
         IReadOnlyList<FileRow> Old,
         IReadOnlyList<TypeRow> Types,
         IReadOnlyList<AgeRow> Ages,
+        IReadOnlyList<OwnerRow> Owners,
         string LargestSummary,
         string OldSummary);
 
     private Node? _root;
     private Node? _current;
+    private IReadOnlyList<OwnerInfo> _owners = Array.Empty<OwnerInfo>();
+    private List<int?> _ownerChoiceIds = new() { null };
     private int _version;
+    private int _paletteVersion;
 
     private int _scopeIndex;
     private int _minSizeIndex;
     private int _typeFilterIndex;
+    private int _ownerFilterIndex;
     private int _topCountIndex = 1;
     private int _ageBasisIndex;
     private int _thresholdIndex = 1;
     private int _selectedTab;
     private string _searchText = string.Empty;
     private bool _isBusy;
+    private bool _hasOwners;
 
     private IReadOnlyList<FileRow> _largestFiles = Array.Empty<FileRow>();
     private IReadOnlyList<FileRow> _oldFiles = Array.Empty<FileRow>();
     private IReadOnlyList<TypeRow> _types = Array.Empty<TypeRow>();
     private IReadOnlyList<AgeRow> _ages = Array.Empty<AgeRow>();
+    private IReadOnlyList<OwnerRow> _ownerRows = Array.Empty<OwnerRow>();
+    private IReadOnlyList<string> _ownerChoices = Array.Empty<string>();
+    private IReadOnlyDictionary<int, Brush> _ownerBrushes = new Dictionary<int, Brush>();
+    private IReadOnlyList<OwnerLegendEntry> _ownerLegend = Array.Empty<OwnerLegendEntry>();
     private string _largestSummary = string.Empty;
     private string _oldSummary = string.Empty;
+
+    /// <summary>Raised when the colors of the owners (treemap + legend) were recalculated.</summary>
+    public event EventHandler? OwnerPaletteChanged;
 
     /// <summary>0 = whole scan, 1 = folder currently shown in the treemap.</summary>
     public int ScopeIndex
@@ -63,6 +82,19 @@ public sealed class AnalysisViewModel : ViewModelBase
     {
         get => _typeFilterIndex;
         set => Change(ref _typeFilterIndex, value);
+    }
+
+    /// <summary>Index into <see cref="OwnerChoices"/>: 0 = all owners.</summary>
+    public int OwnerFilterIndex
+    {
+        get => _ownerFilterIndex;
+        set
+        {
+            if (value >= 0) // the combo box sends -1 while its item list is being replaced
+            {
+                Change(ref _ownerFilterIndex, value);
+            }
+        }
     }
 
     public int TopCountIndex
@@ -107,6 +139,13 @@ public sealed class AnalysisViewModel : ViewModelBase
         private set => Set(ref _isBusy, value);
     }
 
+    /// <summary>True if the scan contains owner information.</summary>
+    public bool HasOwners
+    {
+        get => _hasOwners;
+        private set => Set(ref _hasOwners, value);
+    }
+
     public AgeBasis AgeBasis => (AgeBasis)Math.Clamp(_ageBasisIndex, 0, 2);
 
     public IReadOnlyList<FileRow> LargestFiles
@@ -133,6 +172,28 @@ public sealed class AnalysisViewModel : ViewModelBase
         private set => Set(ref _ages, value);
     }
 
+    public IReadOnlyList<OwnerRow> Owners
+    {
+        get => _ownerRows;
+        private set => Set(ref _ownerRows, value);
+    }
+
+    /// <summary>Entries of the owner filter: "all owners", every owner by name, "(unknown)".</summary>
+    public IReadOnlyList<string> OwnerChoices
+    {
+        get => _ownerChoices;
+        private set => Set(ref _ownerChoices, value);
+    }
+
+    /// <summary>Treemap color per owner id (the largest owners; everyone else is drawn in a neutral color).</summary>
+    public IReadOnlyDictionary<int, Brush> OwnerBrushes
+    {
+        get => _ownerBrushes;
+        private set => Set(ref _ownerBrushes, value);
+    }
+
+    public IReadOnlyList<OwnerLegendEntry> OwnerLegend => _ownerLegend;
+
     public string LargestSummary
     {
         get => _largestSummary;
@@ -146,11 +207,15 @@ public sealed class AnalysisViewModel : ViewModelBase
     }
 
     /// <summary>Called when a scan was loaded: both the whole tree and the shown folder are the new root.</summary>
-    public void SetContext(Node? root, Node? current)
+    public void SetContext(Node? root, Node? current, IReadOnlyList<OwnerInfo>? owners = null)
     {
         _root = root;
         _current = current;
+        _owners = owners ?? Array.Empty<OwnerInfo>();
+        HasOwners = _owners.Count > 0;
+        RebuildOwnerChoices(keepSelection: false);
         Refresh();
+        _ = ComputeOwnerPaletteAsync(root, _owners);
     }
 
     /// <summary>Called when the treemap shows another folder.</summary>
@@ -163,7 +228,41 @@ public sealed class AnalysisViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Called when the UI language changed: texts in the lists and the owner filter depend on it.</summary>
+    public void OnLanguageChanged()
+    {
+        RebuildOwnerChoices(keepSelection: true);
+        Refresh();
+    }
+
     public void Refresh() => _ = RefreshAsync();
+
+    private int? SelectedOwnerId =>
+        _ownerFilterIndex >= 0 && _ownerFilterIndex < _ownerChoiceIds.Count ? _ownerChoiceIds[_ownerFilterIndex] : null;
+
+    private void RebuildOwnerChoices(bool keepSelection)
+    {
+        var previous = keepSelection ? SelectedOwnerId : null;
+
+        var ids = new List<int?> { null };
+        var texts = new List<string> { Loc.T("OwnerAll") };
+        foreach (var id in Enumerable.Range(0, _owners.Count).OrderBy(i => _owners[i].Name, StringComparer.OrdinalIgnoreCase))
+        {
+            ids.Add(id);
+            texts.Add(_owners[id].Name);
+        }
+
+        if (_owners.Count > 0)
+        {
+            ids.Add(-1);
+            texts.Add(Loc.T("OwnerUnknown"));
+        }
+
+        _ownerChoiceIds = ids;
+        OwnerChoices = texts; // the combo box resets its selection while the list is replaced ...
+        _ownerFilterIndex = Math.Max(0, ids.IndexOf(previous));
+        Raise(nameof(OwnerFilterIndex)); // ... so the selection is pushed back afterwards
+    }
 
     private bool Change(ref int field, int value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
@@ -203,7 +302,7 @@ public sealed class AnalysisViewModel : ViewModelBase
             {
                 Apply(new Snapshot(
                     Array.Empty<FileRow>(), Array.Empty<FileRow>(), Array.Empty<TypeRow>(), Array.Empty<AgeRow>(),
-                    string.Empty, string.Empty));
+                    Array.Empty<OwnerRow>(), string.Empty, string.Empty));
                 IsBusy = false;
                 return;
             }
@@ -213,15 +312,17 @@ public sealed class AnalysisViewModel : ViewModelBase
             {
                 MinSize = MinSizes[Math.Clamp(_minSizeIndex, 0, MinSizes.Length - 1)],
                 Category = _typeFilterIndex <= 0 ? null : (FileCategory)(_typeFilterIndex - 1),
+                OwnerId = SelectedOwnerId,
                 Text = string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim(),
             };
             var basis = AgeBasis;
             var limit = TopCounts[Math.Clamp(_topCountIndex, 0, TopCounts.Length - 1)];
             var cutoff = now.AddMonths(-ThresholdMonths[Math.Clamp(_thresholdIndex, 0, ThresholdMonths.Length - 1)]);
             var culture = Loc.Instance.Culture;
+            var owners = _owners;
 
             IsBusy = true;
-            var snapshot = await Task.Run(() => Compute(scope, filter, basis, cutoff, limit, now, culture));
+            var snapshot = await Task.Run(() => Compute(scope, filter, basis, cutoff, limit, now, culture, owners));
             if (version != _version)
             {
                 return; // a newer calculation is already running
@@ -241,20 +342,30 @@ public sealed class AnalysisViewModel : ViewModelBase
     }
 
     private static Snapshot Compute(
-        Node scope, FileFilter filter, AgeBasis basis, DateTime cutoff, int limit, DateTime now, CultureInfo culture)
+        Node scope,
+        FileFilter filter,
+        AgeBasis basis,
+        DateTime cutoff,
+        int limit,
+        DateTime now,
+        CultureInfo culture,
+        IReadOnlyList<OwnerInfo> owners)
     {
         var largest = Analyzer.LargestFiles(scope, filter, limit);
         var old = Analyzer.OldFiles(scope, filter, basis, cutoff, limit);
         var types = Analyzer.FileTypes(scope, filter);
         var ages = Analyzer.AgeDistribution(scope, filter, basis, now);
+        var ownerStats = owners.Count > 0 ? Analyzer.OwnerStats(scope, filter) : Array.Empty<OwnerStat>();
 
         var typeTotal = types.Sum(t => t.Size);
         var ageTotal = ages.Sum(a => a.Size);
+        var ownerTotal = ownerStats.Sum(o => o.Size);
         return new Snapshot(
-            largest.Items.Select(n => new FileRow(n, basis, culture)).ToList(),
-            old.Items.Select(n => new FileRow(n, basis, culture)).ToList(),
+            largest.Items.Select(n => new FileRow(n, basis, culture, owners)).ToList(),
+            old.Items.Select(n => new FileRow(n, basis, culture, owners)).ToList(),
             types.Select(t => new TypeRow(t, typeTotal, culture)).ToList(),
             ages.Select(a => new AgeRow(a, ageTotal, culture)).ToList(),
+            ownerStats.Select(o => new OwnerRow(o, owners, ownerTotal, culture)).ToList(),
             Summary(largest, culture),
             Summary(old, culture));
     }
@@ -277,8 +388,55 @@ public sealed class AnalysisViewModel : ViewModelBase
         OldFiles = snapshot.Old;
         Types = snapshot.Types;
         Ages = snapshot.Ages;
+        Owners = snapshot.Owners;
         LargestSummary = snapshot.LargestSummary;
         OldSummary = snapshot.OldSummary;
+    }
+
+    /// <summary>
+    /// Ranks the owners over the whole scan (independent of filters) and gives the largest ones a color,
+    /// so a person keeps the same color while filtering or navigating.
+    /// </summary>
+    private async Task ComputeOwnerPaletteAsync(Node? root, IReadOnlyList<OwnerInfo> owners)
+    {
+        var version = ++_paletteVersion;
+        try
+        {
+            IReadOnlyList<OwnerStat> stats = Array.Empty<OwnerStat>();
+            if (root is not null && owners.Count > 0)
+            {
+                stats = await Task.Run(() => Analyzer.OwnerStats(root, FileFilter.None));
+            }
+
+            if (version != _paletteVersion)
+            {
+                return;
+            }
+
+            var known = stats.Where(s => s.OwnerId >= 0 && s.OwnerId < owners.Count).ToList();
+            var brushes = new Dictionary<int, Brush>();
+            var legend = new List<OwnerLegendEntry>();
+            foreach (var stat in known.Take(CategoryColors.OwnerPalette.Count))
+            {
+                var brush = CategoryColors.OwnerPalette[brushes.Count];
+                brushes[stat.OwnerId] = brush;
+                legend.Add(new OwnerLegendEntry(owners[stat.OwnerId].Name, brush));
+            }
+
+            if (known.Count > CategoryColors.OwnerPalette.Count || stats.Any(s => s.OwnerId < 0))
+            {
+                legend.Add(new OwnerLegendEntry(null, CategoryColors.OwnerOther));
+            }
+
+            OwnerBrushes = brushes;
+            _ownerLegend = legend;
+            Raise(nameof(OwnerLegend));
+            OwnerPaletteChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception)
+        {
+            // The palette is cosmetic; the treemap then shows the neutral color.
+        }
     }
 
     /// <summary>The table of the selected tab as text, ready to be written as CSV. Null if there is nothing to export.</summary>
@@ -303,13 +461,15 @@ public sealed class AnalysisViewModel : ViewModelBase
                         r.SizeBytes.ToString(inv),
                         r.SizeText,
                         Analyzer.IsUnknownDate(r.Date) ? string.Empty : r.Date.ToLocalTime().ToString(iso, inv),
+                        r.OwnerText,
                         r.Node.Extension,
                     });
                 }
 
                 var headers = new[]
                 {
-                    Loc.T("Path"), Loc.T("ColName"), Loc.T("SizeBytes"), Loc.T("Size"), Loc.T("DateBasis"), Loc.T("ColExt"),
+                    Loc.T("Path"), Loc.T("ColName"), Loc.T("SizeBytes"), Loc.T("Size"), Loc.T("DateBasis"),
+                    Loc.T("ColOwner"), Loc.T("ColExt"),
                 };
                 return (_selectedTab == 0 ? "spaceman-largest-files.csv" : "spaceman-old-files.csv", headers, rows);
             }
@@ -339,6 +499,19 @@ public sealed class AnalysisViewModel : ViewModelBase
 
                 return ("spaceman-age.csv",
                     new[] { Loc.T("ColAgeClass"), Loc.T("ColCount"), Loc.T("SizeBytes"), Loc.T("Size"), Loc.T("ColShare") + " %" },
+                    rows);
+
+            case 4:
+                foreach (var r in _ownerRows)
+                {
+                    rows.Add(new[]
+                    {
+                        r.Name, r.Count.ToString(inv), r.SizeBytes.ToString(inv), r.SizeText, r.Percent.ToString("0.0", inv),
+                    });
+                }
+
+                return ("spaceman-owners.csv",
+                    new[] { Loc.T("ColOwner"), Loc.T("ColCount"), Loc.T("SizeBytes"), Loc.T("Size"), Loc.T("ColShare") + " %" },
                     rows);
 
             default:

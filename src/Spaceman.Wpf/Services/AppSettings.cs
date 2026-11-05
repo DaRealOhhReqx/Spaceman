@@ -11,6 +11,9 @@ public sealed class AppSettings
     public string Language { get; set; } = "de";
     public string? LastPath { get; set; }
 
+    /// <summary>Remembers the "read owners" checkbox. Passwords are never saved.</summary>
+    public bool ReadOwners { get; set; }
+
     public static AppSettings Load()
     {
         try

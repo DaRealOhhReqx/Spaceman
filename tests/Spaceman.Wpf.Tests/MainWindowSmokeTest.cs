@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Spaceman.Core.Analysis;
+using Spaceman.Core.Network;
 using Spaceman.Wpf.ViewModels;
 
 namespace Spaceman.Wpf.Tests;
@@ -62,6 +63,7 @@ public sealed class MainWindowSmokeTest
 
             var vm = Assert.IsType<MainViewModel>(window.DataContext);
             vm.ScanPath = sample;
+            vm.ReadOwners = true;
 
             // Run the command from inside the dispatcher loop, like a button click would: the async
             // continuation then returns to the UI thread (outside a frame there is no sync context).
@@ -141,8 +143,48 @@ public sealed class MainWindowSmokeTest
             Pump(() => false, TimeSpan.FromMilliseconds(500));
             Screenshot(window, Path.Combine(shots, "6-color-by-age.png"));
 
+            // --- Phase 3: owners ---
+            Assert.True(analysis.HasOwners, "Owners were not read");
+            Assert.NotEmpty(analysis.Owners);
+            Assert.True(analysis.OwnerChoices.Count >= 2, "Owner filter has no owners");
+            Assert.All(analysis.LargestFiles, r => Assert.False(string.IsNullOrEmpty(r.OwnerText)));
+
+            analysis.SelectedTab = 4;
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Screenshot(window, Path.Combine(shots, "8-tab-owners.png"));
+
+            vm.ColorModeIndex = 2;
+            Pump(() => analysis.OwnerLegend.Count > 0, TimeSpan.FromSeconds(15));
+            Assert.NotEmpty(analysis.OwnerLegend);
+            Assert.NotEmpty(analysis.OwnerBrushes);
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Assert.Contains(vm.Legend, l => l.Label == analysis.OwnerLegend[0].Name);
+            Screenshot(window, Path.Combine(shots, "9-color-by-owner.png"));
+
+            analysis.OwnerFilterIndex = 1;
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
+            Assert.True(analysis.LargestFiles.Count > 0, "Owner filter removed every file");
+            analysis.OwnerFilterIndex = 0;
+            Pump(() => false, TimeSpan.FromMilliseconds(400));
+            Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
+            Assert.Equal(18, analysis.LargestFiles.Count);
+            vm.ColorModeIndex = 0;
+
+            // The two network dialogs must at least load (XAML errors would crash here)
+            var credentials = new CredentialsWindow(@"DOM\user") { Owner = window };
+            credentials.Show();
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Screenshot(credentials, Path.Combine(shots, "10-credentials.png"));
+            credentials.Close();
+
+            var emptyShares = new SharesWindow(string.Empty, null, null) { Owner = window };
+            emptyShares.Show();
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            emptyShares.Close();
+
             // Export data for every tab can be built
-            for (var tab = 0; tab < 4; tab++)
+            for (var tab = 0; tab < 5; tab++)
             {
                 analysis.SelectedTab = tab;
                 var export = analysis.BuildExport();
@@ -156,6 +198,30 @@ public sealed class MainWindowSmokeTest
             Screenshot(window, Path.Combine(shots, "7-english.png"));
 
             vm.LanguageIndex = 0;
+
+            // --- a real UNC path (the CI workflow shares a local folder as \\localhost\spaceman-test) ---
+            var unc = Environment.GetEnvironmentVariable("SPACEMAN_TEST_UNC");
+            if (!string.IsNullOrEmpty(unc))
+            {
+                var shareDialog = new SharesWindow(NetworkPaths.GetServer(unc)!, null, null) { Owner = window };
+                shareDialog.Show();
+                Pump(() => shareDialog.ShareCount > 0, TimeSpan.FromSeconds(30));
+                Assert.True(shareDialog.ShareCount > 0, "Share list is empty. Status: " + shareDialog.Status);
+                Screenshot(shareDialog, Path.Combine(shots, "11-shares.png"));
+                shareDialog.Close();
+
+                vm.ScanPath = unc;
+                window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
+                Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => !vm.IsScanning && vm.TreemapRoot?.FullPath.StartsWith(@"\\") == true, TimeSpan.FromSeconds(60));
+                Assert.False(vm.IsScanning, "UNC scan did not finish. Status: " + vm.StatusText);
+                Assert.True(vm.TreemapRoot?.FullPath.StartsWith(@"\\") == true, "UNC scan failed. Status: " + vm.StatusText);
+                Assert.Equal(50, vm.TreemapRoot!.FileCount);
+                Assert.Equal(50_000, vm.TreemapRoot.Size);
+                Pump(() => false, TimeSpan.FromMilliseconds(500));
+                Screenshot(window, Path.Combine(shots, "12-unc-scan.png"));
+            }
+
             window.Close();
         }
         finally
