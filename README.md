@@ -13,7 +13,14 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 | **Netzwerk**: Wiederholung bei Verbindungsabbrüchen, Anmeldung mit anderen Zugangsdaten, Freigaben eines Servers auflisten | ✅ |
 | **Duplikate** finden (Größe → Anfang/Ende → Prüfsumme, Hard Links zählen nicht) und **bereinigen** | ✅ |
 | Scan speichern/laden (SQLite), CSV-Export des Baums und jeder Liste | ✅ |
-| Excel- und PDF-Export, MFT-Schnellmodus, Installer | geplant (Phase 5) |
+| **Bericht als Excel oder PDF** („Bericht (Excel/PDF)…“): Zusammenfassung, Treemap-Bild, Ordner, größte/alte Dateien, Dateitypen, Alter, Besitzer, Duplikate – mit dem Umfang und den Filtern der Auswertungs-Tabs | ✅ |
+| MFT-Schnellmodus für lokale NTFS-Laufwerke, Installer | geplant |
+
+### Berichte
+- **Excel:** ein Blatt „Zusammenfassung“ (mit Treemap-Bild) und je ein Blatt pro Tabelle. Größen, Prozente und Daten sind echte Zahlen (sortier- und filterbar), die Kopfzeile ist fixiert, Anteile haben Balken.
+- **PDF:** Zusammenfassung, Treemap-Bild und die ersten 60 Zeilen jeder Tabelle; die vollständigen Listen stehen in der Excel-Datei.
+- Das Dateiformat wählst du im Speichern-Dialog über den Dateityp.
+- Bibliotheken: ClosedXML (MIT) für Excel, QuestPDF für PDF (Community-Lizenz: kostenlos für Einzelpersonen und kleine Firmen).
 
 ### Duplikate bereinigen – Sicherheit zuerst
 - Die Tabelle zeigt **immer die Vorschau**: pro Gruppe „Behalten“ / „Löschen“. Erst „Bereinigen…“ mit Bestätigung löscht etwas.
