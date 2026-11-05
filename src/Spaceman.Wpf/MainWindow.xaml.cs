@@ -52,7 +52,10 @@ public partial class MainWindow : Window
     {
         if (sender is DataGrid grid && FindAncestor<DataGridRow>(e.OriginalSource as DependencyObject) is { } row)
         {
-            grid.SelectedItem = row.Item;
+            if (!row.IsSelected)
+            {
+                grid.SelectedItem = row.Item; // inside a multi-selection the selection stays, so the menu acts on all of it
+            }
         }
     }
 

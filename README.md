@@ -23,6 +23,12 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Bei einem ganzen Laufwerk sind auch Dateien enthalten, die der normale Scan nicht lesen darf (z. B. `System Volume Information`), die Summe kann daher größer sein.
 - Gelesen wird, was bereits auf dem Laufwerk steht: Änderungen von vor wenigen Sekunden können fehlen oder alte Größen zeigen.
 
+### Einzelne Dateien löschen
+- Rechtsklick auf eine Datei im Baum oder in den Listen (größte/alte Dateien, Duplikate): **„In den Papierkorb verschieben…“** oder **„Endgültig löschen…“**. In den Listen lassen sich mit Strg/Umschalt mehrere Dateien markieren.
+- Vorher kommt immer eine Rückfrage mit Pfad und Größe; Dateien in Systembereichen (Windows, Programme, ProgramData) bekommen eine zusätzliche Warnung.
+- Auf Netzlaufwerken gibt es keinen Papierkorb: dort geht nur „Endgültig löschen…“. Ordner werden nicht gelöscht.
+- Danach werden Baum, Größen, Listen und die Duplikat-Gruppen aktualisiert, und es wird ein Protokoll geschrieben (`%LocalAppData%\Spaceman\logs`).
+
 ### Berichte
 - **Excel:** ein Blatt „Zusammenfassung“ (mit Treemap-Bild) und je ein Blatt pro Tabelle. Größen, Prozente und Daten sind echte Zahlen (sortier- und filterbar), die Kopfzeile ist fixiert, Anteile haben Balken.
 - **PDF:** Zusammenfassung, Treemap-Bild und die ersten 60 Zeilen jeder Tabelle; die vollständigen Listen stehen in der Excel-Datei.

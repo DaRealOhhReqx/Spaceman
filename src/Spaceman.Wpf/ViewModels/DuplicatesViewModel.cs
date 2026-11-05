@@ -200,6 +200,22 @@ public sealed class DuplicatesViewModel : ViewModelBase
         Replan();
     }
 
+    /// <summary>Files were deleted elsewhere: they leave their groups, and groups with fewer than two files disappear.</summary>
+    public void RemoveFiles(IReadOnlyCollection<Node> removed)
+    {
+        if (removed.Count == 0 || _groups.Count == 0)
+        {
+            return;
+        }
+
+        var gone = removed.ToHashSet();
+        _groups = _groups
+            .Select(g => g with { Files = g.Files.Where(f => !gone.Contains(f)).ToList() })
+            .Where(g => g.Files.Count >= 2)
+            .ToList();
+        Replan();
+    }
+
     /// <summary>The UI language changed: the table texts are rebuilt.</summary>
     public void OnLanguageChanged() => Replan();
 

@@ -74,6 +74,16 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
         }
     });
 
+    /// <summary>Context menu command: moves the selected files to the recycle bin (after a confirmation).</summary>
+    public static ICommand DeleteToRecycleCommand { get; } = new RelayCommand(
+        parameter => NodeActions.RequestDelete(NodeActions.FilesFrom(parameter), recycle: true),
+        parameter => NodeActions.CanDelete(parameter));
+
+    /// <summary>Context menu command: deletes the selected files for good (after a confirmation).</summary>
+    public static ICommand DeletePermanentlyCommand { get; } = new RelayCommand(
+        parameter => NodeActions.RequestDelete(NodeActions.FilesFrom(parameter), recycle: false),
+        parameter => NodeActions.CanDelete(parameter));
+
     public Node? Node { get; }
 
     public ObservableCollection<NodeViewModel>? Children { get; private set; }

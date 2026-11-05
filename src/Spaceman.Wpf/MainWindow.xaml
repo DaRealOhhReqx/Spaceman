@@ -29,7 +29,7 @@
             <Setter Property="HeadersVisibility" Value="Column" />
             <Setter Property="GridLinesVisibility" Value="Horizontal" />
             <Setter Property="HorizontalGridLinesBrush" Value="#E4E4E4" />
-            <Setter Property="SelectionMode" Value="Single" />
+            <Setter Property="SelectionMode" Value="Extended" />
             <Setter Property="SelectionUnit" Value="FullRow" />
             <Setter Property="RowHeaderWidth" Value="0" />
             <Setter Property="BorderThickness" Value="0" />
@@ -64,6 +64,13 @@
             <MenuItem Command="{x:Static vm:NodeViewModel.CopyPathCommand}"
                       CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       Header="{Binding [CopyPath], Source={x:Static loc:Loc.Instance}}" />
+            <Separator />
+            <MenuItem Command="{x:Static vm:NodeViewModel.DeleteToRecycleCommand}"
+                      CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      Header="{Binding [MenuDelete], Source={x:Static loc:Loc.Instance}}" />
+            <MenuItem Command="{x:Static vm:NodeViewModel.DeletePermanentlyCommand}"
+                      CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      Header="{Binding [MenuDeletePermanent], Source={x:Static loc:Loc.Instance}}" />
         </ContextMenu>
     </Window.Resources>
 
@@ -172,6 +179,13 @@
                                     <MenuItem Command="{x:Static vm:NodeViewModel.CopyPathCommand}"
                                               CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                               Header="{Binding [CopyPath], Source={x:Static loc:Loc.Instance}}" />
+                                    <Separator />
+                                    <MenuItem Command="{x:Static vm:NodeViewModel.DeleteToRecycleCommand}"
+                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                              Header="{Binding [MenuDelete], Source={x:Static loc:Loc.Instance}}" />
+                                    <MenuItem Command="{x:Static vm:NodeViewModel.DeletePermanentlyCommand}"
+                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                              Header="{Binding [MenuDeletePermanent], Source={x:Static loc:Loc.Instance}}" />
                                 </ContextMenu>
                             </Setter.Value>
                         </Setter>

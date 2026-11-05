@@ -203,6 +203,15 @@ public sealed class Loc : INotifyPropertyChanged
         ["MftReasonNotNtfs"] = ("kein NTFS-Laufwerk", "not an NTFS drive"),
         ["MftReasonNotElevated"] = ("Administratorrechte fehlen", "administrator rights missing"),
         ["MftReasonOwners"] = ("nicht mit „Besitzer erfassen“ kombinierbar", "cannot be combined with “Read owners”"),
+        ["MenuDelete"] = ("In den Papierkorb verschieben…", "Move to recycle bin…"),
+        ["MenuDeletePermanent"] = ("Endgültig löschen…", "Delete permanently…"),
+        ["DelManyFiles"] = ("{0} Dateien", "{0} files"),
+        ["DelConfirmRecycle"] = ("In den Papierkorb verschieben:\n\n{0}\nGröße: {1}\n\nFortfahren?", "Move to the recycle bin:\n\n{0}\nSize: {1}\n\nContinue?"),
+        ["DelConfirmPermanent"] = ("ACHTUNG: ENDGÜLTIG löschen, ohne Papierkorb und nicht wiederherstellbar:\n\n{0}\nGröße: {1}\n\nFortfahren?", "WARNING: delete PERMANENTLY, without recycle bin and not recoverable:\n\n{0}\nSize: {1}\n\nContinue?"),
+        ["DelProtectedWarning"] = ("Achtung: Das liegt in einem geschützten Systembereich (Windows, Programme, ProgramData) oder ist eine Systemdatei. Das Löschen kann Windows oder Programme beschädigen.", "Warning: this is in a protected system area (Windows, program files, ProgramData) or is a system file. Deleting it can damage Windows or programs."),
+        ["DelNoRecycleNetwork"] = ("Auf Netzlaufwerken gibt es keinen Papierkorb. Wähle „Endgültig löschen…“, wenn die Datei wirklich weg soll.", "There is no recycle bin on network drives. Choose “Delete permanently…” if the file should really go."),
+        ["DelDone"] = ("{0} Dateien gelöscht, {1} frei.", "{0} files deleted, {1} freed."),
+        ["DelAdminHint"] = ("Tipp: Dateien in geschützten Bereichen lassen sich oft nur nach „Als Administrator neu starten“ löschen.", "Tip: files in protected areas can often only be deleted after “Restart as administrator”."),
         ["PathPlaceholderError"] = ("Bitte einen Pfad angeben.", "Please enter a path."),
     };
 

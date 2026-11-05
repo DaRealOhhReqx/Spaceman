@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
 using Spaceman.Core.Analysis;
+using Spaceman.Core.Duplicates;
 using Spaceman.Core.Export;
 using Spaceman.Core.Model;
 using Spaceman.Core.Network;
@@ -65,6 +66,8 @@ public sealed class MainViewModel : ViewModelBase
             text => StatusText = text,
             () => !IsScanning);
         IsElevated = DetectElevation();
+        NodeActions.DeleteHandler = (files, recycle) => _ = ConfirmAndDeleteAsync(files, recycle);
+        NodeActions.IsBusy = () => IsScanning || Duplicates.IsBusy;
         UpdateLegend();
 
         Loc.Instance.PropertyChanged += (_, _) =>
@@ -485,6 +488,116 @@ public sealed class MainViewModel : ViewModelBase
         TreemapRevision++;
         Analysis.SetContext(root, current, _result.Owners);
         GoTo(current);
+    }
+
+    /// <summary>Asks a yes/no question (text, title). Replaceable, so tests do not open dialogs.</summary>
+    public Func<string, string, bool> Confirm { get; set; } = (text, title) =>
+        MessageBox.Show(text, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    /// <summary>Shows information (text, title). Replaceable, so tests do not open dialogs.</summary>
+    public Action<string, string> Notify { get; set; } = (text, title) =>
+        MessageBox.Show(text, title, MessageBoxButton.OK, MessageBoxImage.Information);
+
+    /// <summary>Folder for the logs of deletions.</summary>
+    public string LogDirectory { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Spaceman", "logs");
+
+    /// <summary>Path of the log written by the most recent deletion by hand.</summary>
+    public string? LastDeletionLog { get; private set; }
+
+    /// <summary>The context menu asked to delete files: show what is about to happen, and delete if the user agrees.</summary>
+    private async Task ConfirmAndDeleteAsync(IReadOnlyList<Node> files, bool recycle)
+    {
+        var culture = Loc.Instance.Culture;
+        var title = Loc.T(recycle ? "MenuDelete" : "MenuDeletePermanent");
+
+        if (recycle && files.Any(f => NetworkPaths.IsUnc(f.FullPath) || NetworkPaths.IsNetworkDrive(f.FullPath)))
+        {
+            Notify(Loc.T("DelNoRecycleNetwork"), title);
+            return;
+        }
+
+        var what = files.Count == 1
+            ? files[0].FullPath
+            : string.Format(culture, Loc.T("DelManyFiles"), files.Count.ToString("N0", culture));
+        var text = string.Format(
+            culture, Loc.T(recycle ? "DelConfirmRecycle" : "DelConfirmPermanent"), what, SizeFormatter.Format(files.Sum(f => f.Size), culture));
+
+        var protectedFolders = ProtectedPaths.Default();
+        if (files.Any(f => ProtectedPaths.IsProtected(f.FullPath, f.Attributes, protectedFolders)))
+        {
+            text += "\n\n" + Loc.T("DelProtectedWarning");
+        }
+
+        if (!Confirm(text, title))
+        {
+            return;
+        }
+
+        try
+        {
+            await DeleteFilesAsync(files, recycle);
+        }
+        catch (Exception ex)
+        {
+            StatusText = ex.Message;
+            Notify(ex.Message, title);
+        }
+    }
+
+    /// <summary>
+    /// Deletes files (the caller has already asked the user) and updates the tree, the lists and the duplicate groups.
+    /// Writes a log of what happened.
+    /// </summary>
+    public async Task DeleteFilesAsync(IReadOnlyList<Node> files, bool toRecycleBin)
+    {
+        if (_result is null || files.Count == 0)
+        {
+            return;
+        }
+
+        IsScanning = true; // keeps the other commands from changing the tree meanwhile
+        CleanupReport report;
+        try
+        {
+            var remover = new WindowsFileRemover();
+            report = await Task.Run(() => ManualDeletion.Delete(files, toRecycleBin, remover));
+        }
+        finally
+        {
+            IsScanning = false;
+        }
+
+        var gone = report.GoneNodes;
+        if (gone.Count > 0)
+        {
+            Duplicates.RemoveFiles(gone);
+            OnFilesRemoved(gone);
+        }
+
+        var culture = Loc.Instance.Culture;
+        try
+        {
+            Directory.CreateDirectory(LogDirectory);
+            var log = Path.Combine(LogDirectory, $"delete-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+            CleanupLog.Export(log, report, CsvExporter.ListSeparator(culture));
+            LastDeletionLog = log;
+        }
+        catch (Exception)
+        {
+            LastDeletionLog = null; // a missing log must not hide the result
+        }
+
+        StatusText = string.Format(
+            culture, Loc.T("DelDone"), report.DeletedCount.ToString("N0", culture), SizeFormatter.Format(report.FreedBytes, culture));
+
+        var failures = report.Entries.Where(e => e.Outcome == CleanupOutcome.Failed).ToList();
+        if (failures.Count > 0)
+        {
+            var details = string.Join("\n", failures.Take(8).Select(e => $"• {e.Path}\n   {e.Message}"));
+            var hint = IsElevated ? string.Empty : "\n\n" + Loc.T("DelAdminHint");
+            Notify($"{Loc.T("DupFailures")}\n\n{details}{hint}", Loc.T("MenuDelete"));
+        }
     }
 
     /// <summary>Asks for a file name and writes the report as Excel (.xlsx) or PDF (.pdf), depending on the chosen type.</summary>
