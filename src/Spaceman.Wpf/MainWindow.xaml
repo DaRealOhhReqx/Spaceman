@@ -103,6 +103,8 @@
             <CheckBox Margin="8,0,0,0" VerticalAlignment="Center"
                       IsChecked="{Binding IncludeFilesInExport}"
                       Content="{Binding [IncludeFiles], Source={x:Static loc:Loc.Instance}}" />
+            <Button Command="{Binding ExportReportCommand}"
+                    Content="{Binding [ExportReport], Source={x:Static loc:Loc.Instance}}" />
             <Button Style="{StaticResource ErrorsButtonStyle}" Margin="18,0,0,0"
                     Command="{Binding ShowErrorsCommand}"
                     Content="{Binding ErrorsButtonText}" />

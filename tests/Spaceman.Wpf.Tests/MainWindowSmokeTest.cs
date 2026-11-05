@@ -233,6 +233,27 @@ public sealed class MainWindowSmokeTest
                 Pump(() => false, TimeSpan.FromMilliseconds(400));
                 Screenshot(window, Path.Combine(shots, "13-duplicates.png"));
 
+                // Reports as Excel and PDF, with the current scope, the treemap picture and the duplicate list
+                var xlsx = Path.Combine(shots, "sample-report.xlsx");
+                var pdf = Path.Combine(shots, "sample-report.pdf");
+                var excelTask = vm.ExportReportAsync(xlsx);
+                Pump(() => excelTask.IsCompleted, TimeSpan.FromSeconds(120));
+                excelTask.GetAwaiter().GetResult();
+                var pdfTask = vm.ExportReportAsync(pdf);
+                Pump(() => pdfTask.IsCompleted, TimeSpan.FromSeconds(120));
+                pdfTask.GetAwaiter().GetResult();
+                Assert.True(new FileInfo(xlsx).Length > 5000, "Excel report is missing or empty. " + vm.StatusText);
+                Assert.True(new FileInfo(pdf).Length > 5000, "PDF report is missing or empty. " + vm.StatusText);
+                Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(xlsx), 0, 2));
+                Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(pdf), 0, 5));
+                using (var workbook = new ClosedXML.Excel.XLWorkbook(xlsx))
+                {
+                    var sheets = workbook.Worksheets.Select(w => w.Name).ToList();
+                    Assert.Contains("Zusammenfassung", sheets);
+                    Assert.Contains("Duplikate", sheets);
+                    Assert.Equal(1, workbook.Worksheet("Zusammenfassung").Pictures.Count); // the treemap
+                }
+
                 // Another rule changes the preview, but nothing is touched yet
                 duplicates.RuleIndex = 1; // newest copy stays
                 Assert.Contains(duplicates.Rows, r => r.Action == DuplicateRowAction.Keep && r.Name == "a_old_copy.bin");

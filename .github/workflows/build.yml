@@ -51,6 +51,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          name: sample-reports
+          path: |
+            tests/Spaceman.Wpf.Tests/bin/Release/**/screenshots/*.xlsx
+            tests/Spaceman.Wpf.Tests/bin/Release/**/screenshots/*.pdf
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
           name: ui-screenshots
           path: tests/Spaceman.Wpf.Tests/bin/Release/**/screenshots/*.png
           if-no-files-found: ignore

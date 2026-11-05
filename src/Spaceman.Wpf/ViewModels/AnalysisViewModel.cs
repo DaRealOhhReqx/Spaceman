@@ -9,6 +9,16 @@ using Spaceman.Wpf.Localization;
 
 namespace Spaceman.Wpf.ViewModels;
 
+/// <summary>What the report needs from the analysis tabs: the same scope and filters the user is looking at.</summary>
+public sealed record ReportInput(
+    Node Scope,
+    FileFilter Filter,
+    AgeBasis AgeBasis,
+    DateTime OlderThanUtc,
+    int TopCount,
+    IReadOnlyList<OwnerInfo> Owners,
+    string? FilterDescription);
+
 /// <summary>One entry of the treemap legend in "color by owner" mode. A null name stands for "all other owners".</summary>
 public sealed record OwnerLegendEntry(string? Name, Brush Brush);
 
@@ -207,6 +217,61 @@ public sealed class AnalysisViewModel : ViewModelBase
     {
         get => _oldSummary;
         private set => Set(ref _oldSummary, value);
+    }
+
+    /// <summary>The scope and filters currently set, for the report. Null if nothing was scanned yet.</summary>
+    public ReportInput? CreateReportInput()
+    {
+        var scope = CurrentScope;
+        if (scope is null)
+        {
+            return null;
+        }
+
+        var filter = new FileFilter
+        {
+            MinSize = MinSizes[Math.Clamp(_minSizeIndex, 0, MinSizes.Length - 1)],
+            Category = _typeFilterIndex <= 0 ? null : (FileCategory)(_typeFilterIndex - 1),
+            OwnerId = SelectedOwnerId,
+            Text = string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim(),
+        };
+        var cutoff = DateTime.UtcNow.AddMonths(-ThresholdMonths[Math.Clamp(_thresholdIndex, 0, ThresholdMonths.Length - 1)]);
+        return new ReportInput(
+            scope,
+            filter,
+            AgeBasis,
+            cutoff,
+            TopCounts[Math.Clamp(_topCountIndex, 0, TopCounts.Length - 1)],
+            _owners,
+            DescribeFilter());
+    }
+
+    private string? DescribeFilter()
+    {
+        var culture = Loc.Instance.Culture;
+        var parts = new List<string>();
+        if (_minSizeIndex > 0)
+        {
+            parts.Add($"{Loc.T("MinSize")}: >= {SizeFormatter.Format(MinSizes[Math.Clamp(_minSizeIndex, 0, MinSizes.Length - 1)], culture)}");
+        }
+
+        if (_typeFilterIndex > 0)
+        {
+            parts.Add($"{Loc.T("TypeFilter")}: {Loc.T("Cat" + (FileCategory)(_typeFilterIndex - 1))}");
+        }
+
+        if (SelectedOwnerId is { } owner)
+        {
+            var name = owner >= 0 && owner < _owners.Count ? _owners[owner].Name : Loc.T("OwnerUnknown");
+            parts.Add($"{Loc.T("OwnerFilter")}: {name}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(_searchText))
+        {
+            parts.Add($"{Loc.T("Search")}: {_searchText.Trim()}");
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     /// <summary>Called when a scan was loaded: both the whole tree and the shown folder are the new root.</summary>

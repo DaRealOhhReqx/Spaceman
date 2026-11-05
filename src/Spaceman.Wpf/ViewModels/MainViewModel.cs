@@ -11,6 +11,7 @@ using Spaceman.Core.Analysis;
 using Spaceman.Core.Export;
 using Spaceman.Core.Model;
 using Spaceman.Core.Network;
+using Spaceman.Core.Reporting;
 using Spaceman.Core.Scanning;
 using Spaceman.Core.Storage;
 using Spaceman.Core.Util;
@@ -96,6 +97,7 @@ public sealed class MainViewModel : ViewModelBase
         SignInCommand = new RelayCommand(_ => SignIn(), _ => !IsScanning);
         SharesCommand = new RelayCommand(_ => ShowShares(null), _ => !IsScanning);
         RestartAsAdminCommand = new RelayCommand(_ => RestartAsAdmin(), _ => !IsElevated && !IsScanning && !Duplicates.IsBusy);
+        ExportReportCommand = new RelayCommand(async _ => await ExportReportAsync(), _ => TreemapRoot is not null && !IsScanning && !Duplicates.IsBusy);
     }
 
     public ObservableCollection<string> Drives { get; }
@@ -116,6 +118,7 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand SignInCommand { get; }
     public ICommand SharesCommand { get; }
     public ICommand RestartAsAdminCommand { get; }
+    public ICommand ExportReportCommand { get; }
 
     public DuplicatesViewModel Duplicates { get; }
 
@@ -436,6 +439,102 @@ public sealed class MainViewModel : ViewModelBase
         TreemapRevision++;
         Analysis.SetContext(root, current, _result.Owners);
         GoTo(current);
+    }
+
+    /// <summary>Asks for a file name and writes the report as Excel (.xlsx) or PDF (.pdf), depending on the chosen type.</summary>
+    private async Task ExportReportAsync()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Excel (*.xlsx)|*.xlsx|PDF (*.pdf)|*.pdf",
+            FileName = "spaceman-report",
+            AddExtension = true,
+            DefaultExt = ".xlsx",
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await ExportReportAsync(dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"{Loc.T("ReportFailed")}: {ex.Message}";
+            MessageBox.Show(ex.Message, Loc.T("ReportFailed"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>
+    /// Writes a report with the scope and filters currently set in the analysis tabs, the current treemap picture and,
+    /// if a duplicate search was done, the duplicates. The format follows the file extension (.pdf, otherwise Excel).
+    /// Throws if the report cannot be written.
+    /// </summary>
+    public async Task ExportReportAsync(string path)
+    {
+        var scan = _result;
+        if (scan is null || Analysis.CreateReportInput() is not { } input)
+        {
+            return;
+        }
+
+        var culture = Loc.Instance.Culture;
+        byte[]? picture = null;
+        try
+        {
+            if (TreemapRoot is { } shown)
+            {
+                picture = TreemapImage.RenderPng(shown, 1600, 900, ColorMode, Analysis.AgeBasis, Analysis.OwnerBrushes);
+            }
+        }
+        catch (Exception)
+        {
+            // The report is still useful without the picture.
+        }
+
+        var groups = Duplicates.Groups;
+        var plan = Duplicates.Plan;
+        IsScanning = true; // keeps the other commands from changing the tree while it is being read
+        try
+        {
+            await Task.Run(() =>
+            {
+                var options = new ReportOptions
+                {
+                    Scope = input.Scope,
+                    Source = scan.Source,
+                    ScannedAtUtc = scan.StartedUtc,
+                    ScanDuration = scan.Duration,
+                    ErrorCount = scan.Errors.Count,
+                    Filter = input.Filter,
+                    FilterDescription = input.FilterDescription,
+                    AgeBasis = input.AgeBasis,
+                    OlderThanUtc = input.OlderThanUtc,
+                    TopCount = input.TopCount,
+                    Owners = input.Owners,
+                    DuplicateGroups = groups,
+                    DuplicatePlan = plan,
+                    TreemapPng = picture,
+                    Culture = culture,
+                };
+                var data = ReportBuilder.Build(options, Loc.T);
+                if (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                {
+                    PdfExporter.Export(path, data);
+                }
+                else
+                {
+                    ExcelExporter.Export(path, data);
+                }
+            });
+            StatusText = $"{Loc.T("ReportDone")}: {path}";
+        }
+        finally
+        {
+            IsScanning = false;
+        }
     }
 
     private static bool DetectElevation()
