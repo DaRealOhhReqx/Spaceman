@@ -45,15 +45,17 @@
             <Setter Property="SelectionUnit" Value="FullRow" />
             <Setter Property="RowHeaderWidth" Value="0" />
             <Setter Property="RowHeight" Value="28" />
+            <Setter Property="RowStyle" Value="{StaticResource SpaceRow}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="EnableRowVirtualization" Value="True" />
         </Style>
-        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+        <Style x:Key="SpaceRow" TargetType="DataGridRow" BasedOn="{StaticResource DefaultDataGridRowStyle}">
             <Setter Property="MinHeight" Value="28" />
         </Style>
         <Style x:Key="RightText" TargetType="TextBlock">
             <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Padding" Value="0,0,8,0" />
         </Style>
         <Style x:Key="FilterLabel" TargetType="TextBlock">
@@ -236,13 +238,13 @@
                     <HierarchicalDataTemplate ItemsSource="{Binding Children}">
                         <StackPanel Orientation="Horizontal" ToolTip="{Binding ToolTipText}">
                             <TextBlock Width="22" Text="{Binding Icon}" />
-                            <TextBlock Width="230" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Width="190" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                             <ProgressBar Width="60" Height="8" Margin="4,0,6,0" Maximum="100"
                                          Style="{StaticResource ShareBar}"
                                          Value="{Binding Percent, Mode=OneWay}" />
-                            <TextBlock Width="48" TextAlignment="Right" Foreground="{StaticResource MutedBrush}"
+                            <TextBlock Width="46" TextAlignment="Right" Foreground="{StaticResource MutedBrush}"
                                        Text="{Binding PercentText}" />
-                            <TextBlock Width="76" TextAlignment="Right" Margin="6,0,0,0"
+                            <TextBlock Width="72" TextAlignment="Right" Margin="6,0,0,0"
                                        Text="{Binding SizeText}" />
                         </StackPanel>
                     </HierarchicalDataTemplate>
@@ -267,7 +269,7 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
                         <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"
                                    Text="{Binding [ColorBy], Source={x:Static loc:Loc.Instance}}" />
-                        <ComboBox Width="110" SelectedIndex="{Binding ColorModeIndex}">
+                        <ComboBox Width="130" SelectedIndex="{Binding ColorModeIndex}">
                             <ComboBoxItem Content="{Binding [ColorType], Source={x:Static loc:Loc.Instance}}" />
                             <ComboBoxItem Content="{Binding [ColorAge], Source={x:Static loc:Loc.Instance}}" />
                             <ComboBoxItem Content="{Binding [ColorOwner], Source={x:Static loc:Loc.Instance}}" />
@@ -329,74 +331,90 @@
         <Border Grid.Row="3" Margin="8,0,8,4" Padding="10,6,10,6" Style="{StaticResource SpacePanel}">
         <DockPanel>
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,4,0"
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [Scope], Source={x:Static loc:Loc.Instance}}" />
-                <ComboBox Width="130" SelectedIndex="{Binding Analysis.ScopeIndex}">
-                    <ComboBoxItem Content="{Binding [ScopeAll], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [ScopeCurrent], Source={x:Static loc:Loc.Instance}}" />
-                </ComboBox>
+                    <ComboBox Width="150" SelectedIndex="{Binding Analysis.ScopeIndex}">
+                        <ComboBoxItem Content="{Binding [ScopeAll], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [ScopeCurrent], Source={x:Static loc:Loc.Instance}}" />
+                    </ComboBox>
+                </StackPanel>
 
-                <TextBlock Style="{StaticResource FilterLabel}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [MinSize], Source={x:Static loc:Loc.Instance}}" />
-                <ComboBox Width="80" SelectedIndex="{Binding Analysis.MinSizeIndex}">
-                    <ComboBoxItem Content="{Binding [MinSizeAll], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="≥ 1 MB" />
-                    <ComboBoxItem Content="≥ 10 MB" />
-                    <ComboBoxItem Content="≥ 100 MB" />
-                    <ComboBoxItem Content="≥ 1 GB" />
-                </ComboBox>
+                    <ComboBox Width="100" SelectedIndex="{Binding Analysis.MinSizeIndex}">
+                        <ComboBoxItem Content="{Binding [MinSizeAll], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="≥ 1 MB" />
+                        <ComboBoxItem Content="≥ 10 MB" />
+                        <ComboBoxItem Content="≥ 100 MB" />
+                        <ComboBoxItem Content="≥ 1 GB" />
+                    </ComboBox>
+                </StackPanel>
 
-                <TextBlock Style="{StaticResource FilterLabel}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [TypeFilter], Source={x:Static loc:Loc.Instance}}" />
-                <!-- Order must match the FileCategory enum: Other, Images, Video, Audio, Archives, Documents, Code, Programs -->
-                <ComboBox Width="110" SelectedIndex="{Binding Analysis.TypeFilterIndex}">
-                    <ComboBoxItem Content="{Binding [TypeAll], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [CatOther], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [CatImages], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [CatVideo], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [CatAudio], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [CatArchives], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [CatDocuments], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [CatCode], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [CatPrograms], Source={x:Static loc:Loc.Instance}}" />
-                </ComboBox>
+                    <!-- Order must match the FileCategory enum: Other, Images, Video, Audio, Archives, Documents, Code, Programs -->
+                    <ComboBox Width="130" SelectedIndex="{Binding Analysis.TypeFilterIndex}">
+                        <ComboBoxItem Content="{Binding [TypeAll], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [CatOther], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [CatImages], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [CatVideo], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [CatAudio], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [CatArchives], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [CatDocuments], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [CatCode], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [CatPrograms], Source={x:Static loc:Loc.Instance}}" />
+                    </ComboBox>
+                </StackPanel>
 
-                <TextBlock Style="{StaticResource FilterLabel}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [OwnerFilter], Source={x:Static loc:Loc.Instance}}" />
-                <ComboBox Width="150" ItemsSource="{Binding Analysis.OwnerChoices}"
-                          SelectedIndex="{Binding Analysis.OwnerFilterIndex}" />
+                    <ComboBox Width="190" ItemsSource="{Binding Analysis.OwnerChoices}"
+                              SelectedIndex="{Binding Analysis.OwnerFilterIndex}" />
+                </StackPanel>
 
-                <TextBlock Style="{StaticResource FilterLabel}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [Search], Source={x:Static loc:Loc.Instance}}" />
-                <TextBox Width="150" VerticalContentAlignment="Center"
-                         Text="{Binding Analysis.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Width="150" VerticalContentAlignment="Center"
+                             Text="{Binding Analysis.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
 
-                <TextBlock Style="{StaticResource FilterLabel}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [TopCount], Source={x:Static loc:Loc.Instance}}" />
-                <ComboBox Width="70" SelectedIndex="{Binding Analysis.TopCountIndex}">
-                    <ComboBoxItem Content="100" />
-                    <ComboBoxItem Content="1000" />
-                    <ComboBoxItem Content="10000" />
-                </ComboBox>
+                    <ComboBox Width="90" SelectedIndex="{Binding Analysis.TopCountIndex}">
+                        <ComboBoxItem Content="100" />
+                        <ComboBoxItem Content="1000" />
+                        <ComboBoxItem Content="10000" />
+                    </ComboBox>
+                </StackPanel>
 
-                <TextBlock Style="{StaticResource FilterLabel}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [DateBasis], Source={x:Static loc:Loc.Instance}}" />
-                <ComboBox Width="110" SelectedIndex="{Binding Analysis.AgeBasisIndex}">
-                    <ComboBoxItem Content="{Binding [BasisModified], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [BasisCreated], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [BasisAccessed], Source={x:Static loc:Loc.Instance}}" />
-                </ComboBox>
+                    <ComboBox Width="130" SelectedIndex="{Binding Analysis.AgeBasisIndex}">
+                        <ComboBoxItem Content="{Binding [BasisModified], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [BasisCreated], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [BasisAccessed], Source={x:Static loc:Loc.Instance}}" />
+                    </ComboBox>
+                </StackPanel>
 
-                <TextBlock Style="{StaticResource FilterLabel}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [OlderThan], Source={x:Static loc:Loc.Instance}}" />
-                <ComboBox Width="90" SelectedIndex="{Binding Analysis.ThresholdIndex}">
-                    <ComboBoxItem Content="{Binding [Months6], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [Years1], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [Years2], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [Years3], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [Years5], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBoxItem Content="{Binding [Years10], Source={x:Static loc:Loc.Instance}}" />
-                </ComboBox>
+                    <ComboBox Width="110" SelectedIndex="{Binding Analysis.ThresholdIndex}">
+                        <ComboBoxItem Content="{Binding [Months6], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [Years1], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [Years2], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [Years3], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [Years5], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBoxItem Content="{Binding [Years10], Source={x:Static loc:Loc.Instance}}" />
+                    </ComboBox>
+                </StackPanel>
 
                 <Button Margin="16,0,0,0" Command="{Binding ExportListCommand}"
                         Content="{Binding [ExportList], Source={x:Static loc:Loc.Instance}}" />
@@ -564,7 +582,7 @@
                                     Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
                             <TextBlock Style="{StaticResource FilterLabel}"
                                        Text="{Binding [MinSize], Source={x:Static loc:Loc.Instance}}" />
-                            <ComboBox Width="90" SelectedIndex="{Binding MinSizeIndex}">
+                            <ComboBox Width="110" SelectedIndex="{Binding MinSizeIndex}">
                                 <ComboBoxItem Content="≥ 100 KB" />
                                 <ComboBoxItem Content="≥ 1 MB" />
                                 <ComboBoxItem Content="≥ 10 MB" />
@@ -573,7 +591,7 @@
                             </ComboBox>
                             <TextBlock Style="{StaticResource FilterLabel}"
                                        Text="{Binding [DupChecksum], Source={x:Static loc:Loc.Instance}}" />
-                            <ComboBox Width="150" SelectedIndex="{Binding AlgorithmIndex}">
+                            <ComboBox Width="180" SelectedIndex="{Binding AlgorithmIndex}">
                                 <ComboBoxItem Content="{Binding [DupFast], Source={x:Static loc:Loc.Instance}}" />
                                 <ComboBoxItem Content="{Binding [DupSecure], Source={x:Static loc:Loc.Instance}}" />
                             </ComboBox>
@@ -584,7 +602,7 @@
                         <WrapPanel DockPanel.Dock="Top" Margin="4,0,4,6">
                             <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,4,0"
                                        Text="{Binding [DupKeepLabel], Source={x:Static loc:Loc.Instance}}" />
-                            <ComboBox Width="170" SelectedIndex="{Binding RuleIndex}">
+                            <ComboBox Width="190" SelectedIndex="{Binding RuleIndex}">
                                 <ComboBoxItem Content="{Binding [DupRuleOldest], Source={x:Static loc:Loc.Instance}}" />
                                 <ComboBoxItem Content="{Binding [DupRuleNewest], Source={x:Static loc:Loc.Instance}}" />
                                 <ComboBoxItem Content="{Binding [DupRuleShortest], Source={x:Static loc:Loc.Instance}}" />
@@ -607,7 +625,7 @@
                             </StackPanel>
                             <TextBlock Style="{StaticResource FilterLabel}"
                                        Text="{Binding [DupDeleteLabel], Source={x:Static loc:Loc.Instance}}" />
-                            <ComboBox Width="170" SelectedIndex="{Binding DeleteModeIndex}">
+                            <ComboBox Width="190" SelectedIndex="{Binding DeleteModeIndex}">
                                 <ComboBoxItem Content="{Binding [DupToRecycle], Source={x:Static loc:Loc.Instance}}" />
                                 <ComboBoxItem Content="{Binding [DupPermanent], Source={x:Static loc:Loc.Instance}}" />
                             </ComboBox>
@@ -621,7 +639,7 @@
                         <DataGrid x:Name="DuplicatesGrid" ItemsSource="{Binding Rows}"
                                   ContextMenu="{StaticResource FileMenu}">
                             <DataGrid.RowStyle>
-                                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                <Style TargetType="DataGridRow" BasedOn="{StaticResource SpaceRow}">
                                     <Setter Property="ToolTip" Value="{Binding ReasonText}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding AlternateGroup}" Value="True">
@@ -640,7 +658,7 @@
                                 </Style>
                             </DataGrid.RowStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Width="60" Binding="{Binding GroupNumber}"
+                                <DataGridTextColumn Width="80" Binding="{Binding GroupNumber}"
                                                     Header="{Binding [DupColGroup], Source={x:Static loc:Loc.Instance}}" />
                                 <DataGridTextColumn Width="100" Binding="{Binding ActionText}" SortMemberPath="Action"
                                                     Header="{Binding [DupColAction], Source={x:Static loc:Loc.Instance}}" />
@@ -650,7 +668,7 @@
                                                     ElementStyle="{StaticResource RightText}"
                                                     Header="{Binding [Size], Source={x:Static loc:Loc.Instance}}" />
                                 <DataGridTextColumn Width="140" Binding="{Binding DateText}" SortMemberPath="Date"
-                                                    Header="{Binding [ColModified], Source={x:Static loc:Loc.Instance}}" />
+                                                    Header="{Binding [ModifiedCol], Source={x:Static loc:Loc.Instance}}" />
                                 <DataGridTextColumn Width="*" Binding="{Binding Folder}"
                                                     Header="{Binding [Path], Source={x:Static loc:Loc.Instance}}" />
                             </DataGrid.Columns>

@@ -48,7 +48,7 @@ jobs:
           $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
           $quality = New-Object System.Drawing.Imaging.EncoderParameters(1)
           $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]72)
-          foreach ($name in '1-start-de.png', '2-scanned-de.png', '5-tab0-de.png', '13-duplicates.png', '10-credentials.png') {
+          foreach ($name in '2-scanned-de.png', '13-duplicates.png', '11-shares.png', '15-message-box.png', '9-color-by-owner.png') {
             $file = Get-ChildItem -Path 'tests\Spaceman.Wpf.Tests\bin\Release' -Recurse -Filter $name | Select-Object -First 1
             if (-not $file) { Write-Host "No screenshot $name"; continue }
             $image = [System.Drawing.Image]::FromFile($file.FullName)

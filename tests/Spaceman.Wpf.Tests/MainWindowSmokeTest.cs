@@ -184,7 +184,28 @@ public sealed class MainWindowSmokeTest
             var emptyShares = new SharesWindow(string.Empty, null, null) { Owner = window };
             emptyShares.Show();
             Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Screenshot(emptyShares, Path.Combine(shots, "11-shares-empty.png"));
             emptyShares.Close();
+
+            // The program's own message box: it is modal, so the screenshot is taken from inside its message loop.
+            SpaceMessageBox? seenBox = null;
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                seenBox = Application.Current.Windows.OfType<SpaceMessageBox>().FirstOrDefault();
+                if (seenBox is not null)
+                {
+                    Screenshot(seenBox, Path.Combine(shots, "15-message-box.png"));
+                    seenBox.Close(); // like the X of the window: counts as "No"
+                }
+            }));
+            var boxAnswer = SpaceMessageBox.Show(
+                "Diese 3 Dateien werden in den Papierkorb verschoben:\n\nC:\\Daten\\film.mp4  (3,91 MB)\nC:\\Daten\\backup.zip  (2,44 MB)\nC:\\Daten\\clip.mkv  (1,46 MB)\n\nFortfahren?",
+                "Dateien löschen",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            Assert.NotNull(seenBox);
+            Assert.Equal(MessageBoxResult.No, boxAnswer);
 
             // Export data for every tab can be built
             for (var tab = 0; tab < 5; tab++)
@@ -508,10 +529,21 @@ public sealed class MainWindowSmokeTest
     private static void Screenshot(Window window, string path)
     {
         window.UpdateLayout();
+
+        // The title bar belongs to Windows, not to WPF: render the client area (the window's first visual child,
+        // which also carries the window background) so the picture has the right size and nothing is missing at the bottom.
+        Visual root = window;
         var width = (int)window.ActualWidth;
         var height = (int)window.ActualHeight;
+        if (VisualTreeHelper.GetChildrenCount(window) > 0 && VisualTreeHelper.GetChild(window, 0) is FrameworkElement client)
+        {
+            root = client;
+            width = (int)client.ActualWidth;
+            height = (int)client.ActualHeight;
+        }
+
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(window);
+        bitmap.Render(root);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = System.IO.File.Create(path);
