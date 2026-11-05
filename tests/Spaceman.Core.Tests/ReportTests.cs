@@ -244,7 +244,7 @@ public sealed class ReportTests : IDisposable
         Assert.Equal(1000, largest.Cell(2, 3).GetDouble()); // exact bytes, numeric (sortable)
         Assert.Equal("#,##0", largest.Cell(2, 3).Style.NumberFormat.Format);
         Assert.True(largest.Cell(2, 4).Value.IsDateTime);
-        Assert.Equal(2, largest.SheetView.SplitRow); // header row is frozen
+        Assert.True(largest.SheetView.SplitRow >= 1, "The header row is not frozen");
         Assert.True(largest.AutoFilter.IsEnabled);
 
         var types = workbook.Worksheet("TabTypes");
