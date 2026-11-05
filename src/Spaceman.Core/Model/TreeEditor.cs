@@ -10,6 +10,7 @@ public static class TreeEditor
     public static int RemoveFiles(IEnumerable<Node> files)
     {
         var total = 0;
+        var shrunk = new HashSet<Node>();
         foreach (var byParent in files.Where(f => !f.IsDirectory && f.Parent is not null).GroupBy(f => f.Parent!))
         {
             var removed = byParent.Key.RemoveChildren(byParent.ToHashSet());
@@ -23,9 +24,17 @@ public static class TreeEditor
             {
                 folder.Size -= size;
                 folder.FileCount -= removed.Count;
+                shrunk.Add(folder);
             }
 
             total += removed.Count;
+        }
+
+        // Folders that got smaller may now belong further down: keep every list sorted by size, largest first,
+        // like after a scan (the folder tree and the treemap show children in this order).
+        foreach (var parent in shrunk.Select(f => f.Parent).OfType<Node>().Distinct())
+        {
+            parent.SortChildrenBySize();
         }
 
         return total;

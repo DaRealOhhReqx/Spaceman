@@ -272,8 +272,10 @@ public static class DuplicateFinder
         {
             throw;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+                                       or NotSupportedException or System.Security.SecurityException)
         {
+            // One unreadable file (odd name, no access, gone) is reported and skipped; the search goes on.
             run.Errors.Enqueue(new ScanError(path, ex.Message));
             return null;
         }

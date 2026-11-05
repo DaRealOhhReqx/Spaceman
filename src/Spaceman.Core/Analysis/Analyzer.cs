@@ -38,7 +38,64 @@ public sealed class FileFilter
     /// <summary>Case-insensitive text that must appear in the file name or full path.</summary>
     public string? Text { get; init; }
 
+    /// <summary>
+    /// The filter as a function for one pass over a tree. With a search text it remembers whether the current
+    /// folder's path contains the text, so the full path is built once per folder instead of once per file.
+    /// Not thread-safe: create one per pass.
+    /// </summary>
+    public Func<Node, bool> CreateMatcher()
+    {
+        if (string.IsNullOrEmpty(Text))
+        {
+            return Matches;
+        }
+
+        var text = Text;
+        var spansFolders = text.IndexOfAny(new[] { '\\', '/' }) >= 0;
+        Node? lastFolder = null;
+        var folderMatches = false;
+        return file =>
+        {
+            if (!MatchesExceptText(file))
+            {
+                return false;
+            }
+
+            if (file.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            // full path = folder path + separator + name: without a separator in it, the text either lies
+            // in the name (checked) or in the folder path.
+            if (spansFolders || file.Parent is not { } folder)
+            {
+                return file.FullPath.Contains(text, StringComparison.OrdinalIgnoreCase);
+            }
+
+            if (!ReferenceEquals(folder, lastFolder))
+            {
+                lastFolder = folder;
+                folderMatches = folder.FullPath.Contains(text, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return folderMatches;
+        };
+    }
+
     public bool Matches(Node file)
+    {
+        if (!MatchesExceptText(file))
+        {
+            return false;
+        }
+
+        return string.IsNullOrEmpty(Text)
+               || file.Name.Contains(Text, StringComparison.OrdinalIgnoreCase)
+               || file.FullPath.Contains(Text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool MatchesExceptText(Node file)
     {
         if (file.Size < MinSize)
         {
@@ -50,19 +107,7 @@ public sealed class FileFilter
             return false;
         }
 
-        if (OwnerId is { } owner && file.OwnerId != owner)
-        {
-            return false;
-        }
-
-        if (!string.IsNullOrEmpty(Text)
-            && file.Name.IndexOf(Text, StringComparison.OrdinalIgnoreCase) < 0
-            && file.FullPath.IndexOf(Text, StringComparison.OrdinalIgnoreCase) < 0)
-        {
-            return false;
-        }
-
-        return true;
+        return OwnerId is not { } owner || file.OwnerId == owner;
     }
 }
 
@@ -149,7 +194,7 @@ public static class Analyzer
     /// <summary>The <paramref name="limit"/> largest matching files, largest first.</summary>
     public static FileListResult LargestFiles(Node scope, FileFilter filter, int limit)
     {
-        return TopN(Files(scope).Where(filter.Matches), limit, n => n.Size);
+        return TopN(Files(scope).Where(filter.CreateMatcher()), limit, n => n.Size);
     }
 
     /// <summary>
@@ -159,10 +204,11 @@ public static class Analyzer
     public static FileListResult OldFiles(
         Node scope, FileFilter filter, AgeBasis basis, DateTime olderThanUtc, int limit, bool oldestFirst = false)
     {
+        var matches = filter.CreateMatcher();
         var candidates = Files(scope).Where(f =>
         {
             var date = DateOf(f, basis);
-            return !IsUnknownDate(date) && date < olderThanUtc && filter.Matches(f);
+            return !IsUnknownDate(date) && date < olderThanUtc && matches(f);
         });
 
         // Larger key = better. Oldest first means a smaller date wins.
@@ -174,9 +220,10 @@ public static class Analyzer
     public static IReadOnlyList<TypeStat> FileTypes(Node scope, FileFilter filter)
     {
         var map = new Dictionary<string, (long Count, long Size)>(StringComparer.Ordinal);
+        var matches = filter.CreateMatcher();
         foreach (var file in Files(scope))
         {
-            if (!filter.Matches(file))
+            if (!matches(file))
             {
                 continue;
             }
@@ -197,9 +244,10 @@ public static class Analyzer
     public static IReadOnlyList<OwnerStat> OwnerStats(Node scope, FileFilter filter)
     {
         var map = new Dictionary<int, (long Count, long Size)>();
+        var matches = filter.CreateMatcher();
         foreach (var file in Files(scope))
         {
-            if (!filter.Matches(file))
+            if (!matches(file))
             {
                 continue;
             }
@@ -222,9 +270,10 @@ public static class Analyzer
         var buckets = Enum.GetValues<AgeBucket>();
         var counts = new long[buckets.Length];
         var sizes = new long[buckets.Length];
+        var matches = filter.CreateMatcher();
         foreach (var file in Files(scope))
         {
-            if (!filter.Matches(file))
+            if (!matches(file))
             {
                 continue;
             }

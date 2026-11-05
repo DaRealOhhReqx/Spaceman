@@ -15,6 +15,14 @@
             <Setter Property="Margin" Value="6,3,0,3" />
             <Setter Property="Padding" Value="10,4" />
         </Style>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <!-- Icon in front of a button text (Segoe Fluent Icons on Windows 11, Segoe MDL2 Assets on Windows 10) -->
+        <Style x:Key="Icon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
             <Setter Property="Margin" Value="6,3,0,3" />
             <Setter Property="Padding" Value="10,4" />
@@ -123,15 +131,39 @@
                     <ComboBoxItem Content="English" />
                 </ComboBox>
             </StackPanel>
-            <Image DockPanel.Dock="Left" Width="48" Height="48" Margin="0,0,14,0"
+            <Image DockPanel.Dock="Left" Width="52" Height="52" Margin="0,0,14,0"
                    Source="Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality">
+                <Image.RenderTransform>
+                    <TranslateTransform x:Name="LogoFloat" />
+                </Image.RenderTransform>
                 <Image.Effect>
-                    <DropShadowEffect Color="#7C5CFF" BlurRadius="20" ShadowDepth="0" Opacity="0.9" />
+                    <DropShadowEffect x:Name="LogoGlow" Color="#7C5CFF" BlurRadius="18" ShadowDepth="0" Opacity="0.9" />
                 </Image.Effect>
+                <Image.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard>
+                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                <DoubleAnimation Storyboard.TargetName="LogoFloat" Storyboard.TargetProperty="Y"
+                                                 From="2" To="-2" Duration="0:0:2.4">
+                                    <DoubleAnimation.EasingFunction>
+                                        <SineEase EasingMode="EaseInOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="LogoGlow" Storyboard.TargetProperty="BlurRadius"
+                                                 From="12" To="26" Duration="0:0:2.4" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </Image.Triggers>
             </Image>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="SPACEMAN" FontFamily="Segoe UI Black, Segoe UI" FontSize="26"
-                           Foreground="{StaticResource WordmarkBrush}" />
+                <TextBlock Text="S&#x2009;P&#x2009;A&#x2009;C&#x2009;E&#x2009;M&#x2009;A&#x2009;N"
+                           FontFamily="Segoe UI Black, Segoe UI" FontSize="27"
+                           Foreground="{StaticResource WordmarkBrush}">
+                    <TextBlock.Effect>
+                        <DropShadowEffect Color="#35D0FF" BlurRadius="14" ShadowDepth="0" Opacity="0.55" />
+                    </TextBlock.Effect>
+                </TextBlock>
                 <TextBlock Margin="2,0,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
                            Text="{Binding [Tagline], Source={x:Static loc:Loc.Instance}}" />
             </StackPanel>
@@ -140,16 +172,36 @@
             <ComboBox Width="300" IsEditable="True" VerticalContentAlignment="Center"
                       ItemsSource="{Binding Drives}"
                       Text="{Binding ScanPath, UpdateSourceTrigger=PropertyChanged}" />
-            <Button Command="{Binding BrowseCommand}"
-                    Content="{Binding [Browse], Source={x:Static loc:Loc.Instance}}" />
-            <Button Command="{Binding SharesCommand}"
-                    Content="{Binding [Shares], Source={x:Static loc:Loc.Instance}}" />
-            <Button Command="{Binding SignInCommand}"
-                    Content="{Binding SignInText}" />
-            <Button Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" IsDefault="True"
-                    Content="{Binding [Scan], Source={x:Static loc:Loc.Instance}}" />
-            <Button Command="{Binding CancelCommand}"
-                    Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
+            <Button Command="{Binding BrowseCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" />
+                    <TextBlock Text="{Binding [Browse], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding SharesCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" />
+                    <TextBlock Text="{Binding [Shares], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding SignInCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE77B;" />
+                    <TextBlock Text="{Binding SignInText}" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" IsDefault="True">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" />
+                    <TextBlock Text="{Binding [Scan], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding CancelCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" />
+                    <TextBlock Text="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
+            </Button>
             <CheckBox Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding ReadOwners}"
                       ToolTip="{Binding [ReadOwnersHint], Source={x:Static loc:Loc.Instance}}"
                       Content="{Binding [ReadOwners], Source={x:Static loc:Loc.Instance}}" />
@@ -157,23 +209,45 @@
                       IsEnabled="{Binding IsElevated}"
                       ToolTip="{Binding [UseMftHint], Source={x:Static loc:Loc.Instance}}"
                       Content="{Binding [UseMft], Source={x:Static loc:Loc.Instance}}" />
-            <Button Margin="18,0,0,0" Command="{Binding SaveScanCommand}"
-                    Content="{Binding [SaveScan], Source={x:Static loc:Loc.Instance}}" />
-            <Button Command="{Binding LoadScanCommand}"
-                    Content="{Binding [LoadScan], Source={x:Static loc:Loc.Instance}}" />
-            <Button Margin="18,0,0,0" Command="{Binding ExportCsvCommand}"
-                    Content="{Binding [ExportCsv], Source={x:Static loc:Loc.Instance}}" />
+            <Button Margin="18,3,0,3" Command="{Binding SaveScanCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE74E;" />
+                    <TextBlock Text="{Binding [SaveScan], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding LoadScanCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;" />
+                    <TextBlock Text="{Binding [LoadScan], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
+            </Button>
+            <Button Margin="18,3,0,3" Command="{Binding ExportCsvCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" />
+                    <TextBlock Text="{Binding [ExportCsv], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
+            </Button>
             <CheckBox Margin="8,0,0,0" VerticalAlignment="Center"
                       IsChecked="{Binding IncludeFilesInExport}"
                       Content="{Binding [IncludeFiles], Source={x:Static loc:Loc.Instance}}" />
-            <Button Command="{Binding ExportReportCommand}"
-                    Content="{Binding [ExportReport], Source={x:Static loc:Loc.Instance}}" />
-            <Button Style="{StaticResource ErrorsButtonStyle}" Margin="18,0,0,0"
-                    Command="{Binding ShowErrorsCommand}"
-                    Content="{Binding ErrorsButtonText}" />
-            <Button Margin="18,0,0,0" Command="{Binding RestartAsAdminCommand}"
-                    ToolTip="{Binding [RestartAsAdminHint], Source={x:Static loc:Loc.Instance}}"
-                    Content="{Binding [RestartAsAdmin], Source={x:Static loc:Loc.Instance}}">
+            <Button Command="{Binding ExportReportCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" />
+                    <TextBlock Text="{Binding [ExportReport], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource ErrorsButtonStyle}" Margin="18,3,0,3" Command="{Binding ShowErrorsCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" />
+                    <TextBlock Text="{Binding ErrorsButtonText}" />
+                </StackPanel>
+            </Button>
+            <Button Margin="18,3,0,3" Command="{Binding RestartAsAdminCommand}"
+                    ToolTip="{Binding [RestartAsAdminHint], Source={x:Static loc:Loc.Instance}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7EF;" />
+                    <TextBlock Text="{Binding [RestartAsAdmin], Source={x:Static loc:Loc.Instance}}" />
+                </StackPanel>
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                         <Style.Triggers>
@@ -209,7 +283,8 @@
                 <ColumnDefinition Width="*" MinWidth="300" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource SpacePanel}" Padding="4">
+            <HeaderedContentControl Grid.Column="0" Style="{StaticResource HudPanel}" Padding="8,8,6,6"
+                                    Header="{Binding [PanelFolders], Source={x:Static loc:Loc.Instance}}">
             <TreeView x:Name="FolderTree" ItemsSource="{Binding TreeRoots}"
                       Background="Transparent" BorderThickness="0"
                       VirtualizingPanel.IsVirtualizing="True"
@@ -257,11 +332,12 @@
                     </HierarchicalDataTemplate>
                 </TreeView.ItemTemplate>
             </TreeView>
-            </Border>
+            </HeaderedContentControl>
 
             <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" />
 
-            <Border Grid.Column="2" Style="{StaticResource SpacePanel}" Padding="8">
+            <HeaderedContentControl Grid.Column="2" Style="{StaticResource HudPanel}" Padding="10,8,10,8"
+                                    Header="{Binding [PanelMap], Source={x:Static loc:Loc.Instance}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -293,6 +369,7 @@
                                     AgeBasis="{Binding Analysis.AgeBasis}"
                                     OwnerBrushes="{Binding Analysis.OwnerBrushes}"
                                     Revision="{Binding TreemapRevision}"
+                                    SweptNodes="{Binding SweptNodes}"
                                     HoveredNode="{Binding HoveredNode, Mode=OneWayToSource}">
                     <ctl:TreemapControl.ContextMenu>
                         <ContextMenu>
@@ -313,6 +390,12 @@
                     </ctl:TreemapControl.ContextMenu>
                 </ctl:TreemapControl>
 
+                <!-- The spaceman: floats in a corner, scans with his radar, sweeps deleted files away -->
+                <ctl:SpacemanOverlay x:Name="SpacemanView" Grid.Row="1"
+                                     IsScanning="{Binding IsScanRunning}"
+                                     HasMap="{Binding HasMap}"
+                                     ScanText="{Binding ScanCounterText}" />
+
                 <ItemsControl Grid.Row="2" Margin="0,6,0,0" ItemsSource="{Binding Legend}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -329,13 +412,14 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </Grid>
-            </Border>
+            </HeaderedContentControl>
         </Grid>
 
         <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="Transparent" />
 
         <!-- Analysis: filters + tabs -->
-        <Border Grid.Row="3" Margin="8,0,8,4" Padding="10,6,10,6" Style="{StaticResource SpacePanel}">
+        <HeaderedContentControl Grid.Row="3" Margin="8,0,8,4" Padding="12,8,12,6" Style="{StaticResource HudPanel}"
+                                Header="{Binding [PanelAnalysis], Source={x:Static loc:Loc.Instance}}">
         <DockPanel>
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                 <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
@@ -684,7 +768,7 @@
                 </TabItem>
             </TabControl>
         </DockPanel>
-        </Border>
+        </HeaderedContentControl>
 
         <!-- Status bar -->
         <StatusBar Grid.Row="4" Background="{StaticResource PanelSolidBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
@@ -692,6 +776,9 @@
             <StatusBarItem DockPanel.Dock="Right">
                 <TextBlock Text="{Binding HoverText}" TextTrimming="CharacterEllipsis" MaxWidth="600"
                            Foreground="{StaticResource MutedBrush}" />
+            </StatusBarItem>
+            <StatusBarItem DockPanel.Dock="Left" Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}">
+                <ProgressBar Width="110" IsIndeterminate="True" />
             </StatusBarItem>
             <StatusBarItem>
                 <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis"

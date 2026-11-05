@@ -4,11 +4,15 @@ using System.Windows.Media;
 namespace Spaceman.Wpf.Controls;
 
 /// <summary>
-/// The window background: a deep-space gradient, two soft nebulae and a field of stars (always the same ones,
-/// so the sky does not jump when the window is resized).
+/// The window background: a deep-space gradient, soft nebulae and a field of stars (always the same ones, so the
+/// sky does not jump when the window is resized). Some stars twinkle and now and then a shooting star crosses the
+/// sky; both are drawn on a small extra layer, so the big background is never redrawn for them. Windows'
+/// "show animations" setting turns the movement off.
 /// </summary>
 public sealed class StarField : FrameworkElement
 {
+    private const int TwinkleCount = 46;
+
     private static readonly Brush Sky = Frozen(new LinearGradientBrush(
         Color.FromRgb(0x09, 0x0D, 0x2C), Color.FromRgb(0x03, 0x05, 0x12), 90));
 
@@ -32,8 +36,115 @@ public sealed class StarField : FrameworkElement
     private static readonly Pen SparklePen = FrozenPen(Color.FromArgb(190, 235, 240, 255), 0.8);
 
     private static readonly Star[] Stars = MakeStars(700);
+    private static readonly Star[] Twinklers = MakeTwinklers(TwinkleCount);
+
+    private readonly DrawingVisual _motion = new();
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+    private readonly Random _random = new(11);
+    private double _lastFrame;
+    private double _nextShootingStar = 4;
+    private double _shootingStart = -1;
+    private Point _shootingFrom;
+    private Vector _shootingDirection;
+    private bool _subscribed;
+
+    public StarField()
+    {
+        AddVisualChild(_motion);
+        Loaded += (_, _) => Subscribe(true);
+        Unloaded += (_, _) => Subscribe(false);
+    }
 
     private readonly record struct Star(double X, double Y, double Radius, int Brush, bool Sparkle);
+
+    protected override int VisualChildrenCount => 1;
+
+    protected override Visual GetVisualChild(int index) =>
+        index == 0 ? _motion : throw new ArgumentOutOfRangeException(nameof(index));
+
+    private void Subscribe(bool on)
+    {
+        if (on && !_subscribed)
+        {
+            CompositionTarget.Rendering += OnFrame;
+            _subscribed = true;
+        }
+        else if (!on && _subscribed)
+        {
+            CompositionTarget.Rendering -= OnFrame;
+            _subscribed = false;
+        }
+    }
+
+    private void OnFrame(object? sender, EventArgs e)
+    {
+        var now = _clock.Elapsed.TotalSeconds;
+        if (now - _lastFrame < 1.0 / 24 || !IsVisible)
+        {
+            return; // 24 frames per second are plenty for twinkling
+        }
+
+        _lastFrame = now;
+        double width = ActualWidth;
+        double height = ActualHeight;
+        using var dc = _motion.RenderOpen();
+        if (width < 1 || height < 1 || !SystemParameters.ClientAreaAnimation)
+        {
+            return;
+        }
+
+        foreach (var star in Twinklers)
+        {
+            // Each star breathes at its own pace: X doubles as phase, Radius as speed.
+            var glow = 0.5 + 0.5 * Math.Sin(now * (0.6 + star.Radius) + star.X * 40);
+            var size = 0.6 + 1.6 * glow * glow;
+            dc.PushOpacity(0.15 + 0.85 * glow);
+            dc.DrawEllipse(StarBrushes[star.Brush], null, new Point(star.X * width, star.Y * height), size, size);
+            dc.Pop();
+        }
+
+        DrawShootingStar(dc, now, width, height);
+    }
+
+    private void DrawShootingStar(DrawingContext dc, double now, double width, double height)
+    {
+        if (_shootingStart < 0 && now >= _nextShootingStar)
+        {
+            _shootingStart = now;
+            _shootingFrom = new Point(width * (0.15 + 0.7 * _random.NextDouble()), height * 0.45 * _random.NextDouble());
+            var angle = (_random.NextDouble() < 0.5 ? 150 : 30) + (_random.NextDouble() - 0.5) * 20;
+            var rad = angle * Math.PI / 180;
+            _shootingDirection = new Vector(Math.Cos(rad), Math.Sin(rad));
+        }
+
+        if (_shootingStart < 0)
+        {
+            return;
+        }
+
+        const double duration = 0.9;
+        var t = (now - _shootingStart) / duration;
+        if (t >= 1)
+        {
+            _shootingStart = -1;
+            _nextShootingStar = now + 7 + _random.NextDouble() * 9;
+            return;
+        }
+
+        var travel = Math.Max(width, height) * 0.45;
+        var head = _shootingFrom + _shootingDirection * travel * t;
+        var tail = head - _shootingDirection * 120 * Math.Sin(Math.PI * Math.Min(1, t * 1.4));
+        var fade = Math.Sin(Math.PI * t);
+        var brush = new LinearGradientBrush(
+            Color.FromArgb(0, 255, 255, 255), Color.FromArgb((byte)(230 * fade), 230, 240, 255), 0)
+        {
+            MappingMode = BrushMappingMode.Absolute,
+            StartPoint = tail,
+            EndPoint = head,
+        };
+        dc.DrawLine(new Pen(brush, 1.6) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, tail, head);
+        dc.DrawEllipse(StarBrushes[4], null, head, 1.8 * fade + 0.4, 1.8 * fade + 0.4);
+    }
 
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
@@ -70,6 +181,18 @@ public sealed class StarField : FrameworkElement
 
             dc.DrawEllipse(StarBrushes[star.Brush], null, center, star.Radius, star.Radius);
         }
+    }
+
+    private static Star[] MakeTwinklers(int count)
+    {
+        var random = new Random(4711);
+        var stars = new Star[count];
+        for (var i = 0; i < count; i++)
+        {
+            stars[i] = new Star(random.NextDouble(), random.NextDouble(), random.NextDouble() * 1.4, random.Next(StarBrushes.Length), false);
+        }
+
+        return stars;
     }
 
     private static Star[] MakeStars(int count)

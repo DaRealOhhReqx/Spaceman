@@ -19,6 +19,16 @@ public partial class MainWindow : Window
         TreemapView.NodeClicked += (_, node) => _viewModel.OnTreemapClicked(node);
         TreemapView.NodeActivated += (_, node) => _viewModel.OnTreemapActivated(node);
 
+        // Deleted files: the spaceman sweeps them off the map. Showing another folder ends the sweeping.
+        TreemapView.Swept += (_, e) => SpacemanView.Sweep(e);
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.TreemapRoot))
+            {
+                SpacemanView.CancelSweep();
+            }
+        };
+
         // Registered here (not as EventSetter in the XAML style): event handlers inside styles
         // break the generated XAML connector.
         FolderTree.AddHandler(TreeViewItem.SelectedEvent, new RoutedEventHandler(TreeItem_Selected));

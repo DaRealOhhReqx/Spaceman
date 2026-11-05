@@ -54,8 +54,8 @@ public static class ScanStore
 
         Meta("version", SchemaVersion);
         Meta("source", result.Source);
-        Meta("started_utc_ticks", result.StartedUtc.Ticks.ToString());
-        Meta("duration_ticks", result.Duration.Ticks.ToString());
+        Meta("started_utc_ticks", result.StartedUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Meta("duration_ticks", result.Duration.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Meta("cancelled", result.Cancelled ? "1" : "0");
 
         foreach (var error in result.Errors)
@@ -223,8 +223,8 @@ public static class ScanStore
         {
             Root = nodes[0],
             Source = meta.GetValueOrDefault("source", nodes[0].Name),
-            StartedUtc = new DateTime(long.Parse(meta.GetValueOrDefault("started_utc_ticks", "0")), DateTimeKind.Utc),
-            Duration = TimeSpan.FromTicks(long.Parse(meta.GetValueOrDefault("duration_ticks", "0"))),
+            StartedUtc = new DateTime(long.Parse(meta.GetValueOrDefault("started_utc_ticks", "0"), System.Globalization.CultureInfo.InvariantCulture), DateTimeKind.Utc),
+            Duration = TimeSpan.FromTicks(long.Parse(meta.GetValueOrDefault("duration_ticks", "0"), System.Globalization.CultureInfo.InvariantCulture)),
             Cancelled = meta.GetValueOrDefault("cancelled", "0") == "1",
             Errors = errors,
             Owners = owners,

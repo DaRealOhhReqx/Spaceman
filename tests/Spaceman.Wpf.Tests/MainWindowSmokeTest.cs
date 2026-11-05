@@ -51,6 +51,7 @@ public sealed class MainWindowSmokeTest
             // The real App class, so the theme resources (dark controls, space brushes) are loaded like in the program.
             var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.InitializeComponent();
+            Spaceman.Wpf.Controls.SpacemanOverlay.ForceAnimations = true; // the build server may have animations turned off
             var window = new MainWindow
             {
                 Width = 1300,
@@ -315,6 +316,17 @@ public sealed class MainWindowSmokeTest
                 window.Dispatcher.BeginInvoke(() => deleteTask = vm.DeleteFilesAsync(new[] { uniqueNode }, toRecycleBin: false));
                 Pump(() => deleteTask is { IsCompleted: true }, TimeSpan.FromSeconds(60));
                 deleteTask!.GetAwaiter().GetResult();
+
+                // The spaceman sweeps the deleted file off the map (two moments of the animation).
+                var overlay = Assert.IsType<Spaceman.Wpf.Controls.SpacemanOverlay>(window.FindName("SpacemanView"));
+                Assert.True(overlay.IsSweeping, "The spaceman did not start sweeping the deleted file away");
+                Pump(() => false, TimeSpan.FromMilliseconds(700));
+                Screenshot(window, Path.Combine(shots, "16-sweep-a.png"));
+                Pump(() => false, TimeSpan.FromMilliseconds(500));
+                Screenshot(window, Path.Combine(shots, "16-sweep-b.png"));
+                Pump(() => !overlay.IsSweeping, TimeSpan.FromSeconds(10));
+                Assert.False(overlay.IsSweeping, "The sweeping did not end");
+
                 Assert.False(File.Exists(readOnlyPath), "The read-only file was not deleted");
                 Assert.Equal(filesBefore - 1, vm.TreemapRoot!.FileCount);
                 Assert.Equal(sizeBefore - uniqueNode.Size, vm.TreemapRoot.Size);

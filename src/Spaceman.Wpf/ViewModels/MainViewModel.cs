@@ -31,6 +31,9 @@ public sealed class MainViewModel : ViewModelBase
     private string _scanPath;
     private string _statusText;
     private bool _isScanning;
+    private bool _isScanRunning;
+    private string _scanCounterText = string.Empty;
+    private IReadOnlyList<Node> _sweptNodes = Array.Empty<Node>();
     private bool _includeFilesInExport;
     private bool _selectingFromTreemap;
     private int _languageIndex;
@@ -202,10 +205,32 @@ public sealed class MainViewModel : ViewModelBase
         set => Set(ref _scanPath, value);
     }
 
+    /// <summary>Busy (scan, delete, save, load, report): commands that change or read the tree are disabled.</summary>
     public bool IsScanning
     {
         get => _isScanning;
         private set => Set(ref _isScanning, value);
+    }
+
+    /// <summary>A scan is running right now (the spaceman flies over the map with his scanner).</summary>
+    public bool IsScanRunning
+    {
+        get => _isScanRunning;
+        private set => Set(ref _isScanRunning, value);
+    }
+
+    /// <summary>Short progress of the running scan, e.g. "12.345 files · 3.4 GB".</summary>
+    public string ScanCounterText
+    {
+        get => _scanCounterText;
+        private set => Set(ref _scanCounterText, value);
+    }
+
+    /// <summary>Files that were just removed from the tree; the treemap lets the spaceman sweep them away.</summary>
+    public IReadOnlyList<Node> SweptNodes
+    {
+        get => _sweptNodes;
+        private set => Set(ref _sweptNodes, value);
     }
 
     public string StatusText
@@ -241,6 +266,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (Set(ref _treemapRoot, value))
             {
+                Raise(nameof(HasMap));
                 Raise(nameof(BreadcrumbText));
                 Analysis.SetCurrent(value);
             }
@@ -264,6 +290,9 @@ public sealed class MainViewModel : ViewModelBase
             }
         }
     }
+
+    /// <summary>The treemap has something to show (a scan was done or loaded).</summary>
+    public bool HasMap => _treemapRoot is not null;
 
     public string BreadcrumbText => TreemapRoot?.FullPath ?? string.Empty;
 
@@ -298,11 +327,19 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         IsScanning = true;
+        IsScanRunning = true;
         _cts = new CancellationTokenSource();
         var culture = Loc.Instance.Culture;
         StatusText = Loc.T("Scanning");
+        ScanCounterText = string.Empty;
 
-        var progress = new Progress<ScanProgress>(p => StatusText = DescribeProgress(p, culture));
+        var progress = new Progress<ScanProgress>(p =>
+        {
+            StatusText = DescribeProgress(p, culture);
+            ScanCounterText = p.Phase == ScanPhase.ResolvingOwners
+                ? Loc.T("ResolvingOwners")
+                : $"{p.Files.ToString("N0", culture)} {Loc.T("Files")} · {SizeFormatter.Format(p.Bytes, culture)}";
+        });
 
         NetworkConnection? connection = null;
         try
@@ -336,6 +373,7 @@ public sealed class MainViewModel : ViewModelBase
         finally
         {
             connection?.Dispose();
+            IsScanRunning = false;
             IsScanning = false;
             _cts?.Dispose();
             _cts = null;
@@ -483,11 +521,56 @@ public sealed class MainViewModel : ViewModelBase
 
         var root = _result.Root;
         var current = TreemapRoot ?? root;
+
+        // Rebuild the folder tree with the new sizes, but keep the folders open that the user had opened.
+        var expanded = new HashSet<Node> { root };
+        foreach (var item in TreeRoots)
+        {
+            CollectExpanded(item, expanded);
+        }
+
         TreeRoots.Clear();
-        TreeRoots.Add(new NodeViewModel(root, root.Size, true, OnTreeSelected) { IsExpanded = true });
+        var rootItem = new NodeViewModel(root, root.Size, true, OnTreeSelected);
+        TreeRoots.Add(rootItem);
+        RestoreExpanded(rootItem, expanded);
+
+        SweptNodes = nodes; // before the new layout: the treemap still knows where these files were
         TreemapRevision++;
         Analysis.SetContext(root, current, _result.Owners);
         GoTo(current);
+    }
+
+    private static void CollectExpanded(NodeViewModel item, HashSet<Node> expanded)
+    {
+        if (item.Node is null || !item.IsExpanded || item.Children is null)
+        {
+            return;
+        }
+
+        expanded.Add(item.Node);
+        foreach (var child in item.Children)
+        {
+            CollectExpanded(child, expanded);
+        }
+    }
+
+    private static void RestoreExpanded(NodeViewModel item, HashSet<Node> expanded)
+    {
+        if (item.Node is null || !expanded.Contains(item.Node))
+        {
+            return;
+        }
+
+        item.IsExpanded = true; // loads the children
+        if (item.Children is null)
+        {
+            return;
+        }
+
+        foreach (var child in item.Children)
+        {
+            RestoreExpanded(child, expanded);
+        }
     }
 
     /// <summary>Asks a yes/no question (text, title). Replaceable, so tests do not open dialogs.</summary>
@@ -557,6 +640,8 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         IsScanning = true; // keeps the other commands from changing the tree meanwhile
+        var startCulture = Loc.Instance.Culture;
+        StatusText = string.Format(startCulture, Loc.T("Deleting"), files.Count.ToString("N0", startCulture));
         CleanupReport report;
         try
         {
