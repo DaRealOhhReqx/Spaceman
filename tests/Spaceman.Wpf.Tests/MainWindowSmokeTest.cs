@@ -61,10 +61,14 @@ public sealed class MainWindowSmokeTest
 
             var vm = Assert.IsType<MainViewModel>(window.DataContext);
             vm.ScanPath = sample;
-            vm.ScanCommand.Execute(null);
+
+            // Run the command from inside the dispatcher loop, like a button click would: the async
+            // continuation then returns to the UI thread (outside a frame there is no sync context).
+            window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
+            Pump(() => false, TimeSpan.FromMilliseconds(100));
             Pump(() => !vm.IsScanning && vm.TreeRoots.Count > 0, TimeSpan.FromSeconds(60));
             Assert.False(vm.IsScanning, "Scan did not finish. Status: " + vm.StatusText);
-            Assert.Single(vm.TreeRoots);
+            Assert.True(vm.TreeRoots.Count == 1, $"Tree is empty after scan. Status: {vm.StatusText}");
             Assert.NotNull(vm.TreemapRoot);
             Assert.True(vm.TreemapRoot!.Size > 0, "Scanned size is 0. Status: " + vm.StatusText);
 
