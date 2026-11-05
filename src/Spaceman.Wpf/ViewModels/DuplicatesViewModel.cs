@@ -180,6 +180,9 @@ public sealed class DuplicatesViewModel : ViewModelBase
         private set => Set(ref _rows, value);
     }
 
+    /// <summary>The groups of identical files found by the last search.</summary>
+    public IReadOnlyList<DuplicateGroup> Groups => _groups;
+
     /// <summary>The cleanup that would be carried out now (null if nothing was found).</summary>
     public CleanupPlan? Plan => _plan;
 
@@ -302,37 +305,9 @@ public sealed class DuplicatesViewModel : ViewModelBase
         _plan = CleanupPlanner.Plan(_groups, options);
 
         var culture = Loc.Instance.Culture;
-        var actionByGroup = new Dictionary<DuplicateGroup, CleanupAction>(ReferenceEqualityComparer.Instance);
-        foreach (var action in _plan.Actions)
-        {
-            actionByGroup[action.Group] = action;
-        }
-
-        var reasonByGroup = new Dictionary<DuplicateGroup, SkipReason>(ReferenceEqualityComparer.Instance);
-        foreach (var skipped in _plan.Skipped)
-        {
-            reasonByGroup[skipped.Group] = skipped.Reason;
-        }
-
-        var rows = new List<DuplicateRow>();
-        for (var i = 0; i < _groups.Count; i++)
-        {
-            var group = _groups[i];
-            var number = i + 1;
-            if (actionByGroup.TryGetValue(group, out var action))
-            {
-                rows.Add(new DuplicateRow(number, action.Keep, DuplicateAction.Keep, culture));
-                rows.AddRange(action.Untouched.Select(n => new DuplicateRow(number, n, DuplicateAction.Protected, culture)));
-                rows.AddRange(action.Delete.Select(n => new DuplicateRow(number, n, DuplicateAction.Delete, culture)));
-            }
-            else
-            {
-                var reasonKey = reasonByGroup.TryGetValue(group, out var reason)
-                    ? reason == SkipReason.AllCopiesProtected ? "DupReasonProtected" : "DupReasonNoPreferred"
-                    : null;
-                rows.AddRange(group.Files.Select(n => new DuplicateRow(number, n, DuplicateAction.Skipped, culture, reasonKey)));
-            }
-        }
+        var rows = DuplicateRows.Build(_groups, _plan)
+            .Select(r => new DuplicateRow(r.GroupNumber, r.Node, r.Action, culture, ReasonKey(r.Reason)))
+            .ToList();
 
         Rows = rows;
         HasResults = _groups.Count > 0;
@@ -350,6 +325,13 @@ public sealed class DuplicatesViewModel : ViewModelBase
         Raise(nameof(Plan));
         Raise(nameof(CanCleanup));
     }
+
+    private static string? ReasonKey(SkipReason? reason) => reason switch
+    {
+        SkipReason.AllCopiesProtected => "DupReasonProtected",
+        SkipReason.NoCopyInPreferredFolder => "DupReasonNoPreferred",
+        _ => null,
+    };
 
     private async Task CleanupAsync()
     {

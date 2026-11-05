@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Spaceman.Core.Analysis;
+using Spaceman.Core.Duplicates;
 using Spaceman.Core.Network;
 using Spaceman.Wpf.ViewModels;
 
@@ -225,16 +226,16 @@ public sealed class MainWindowSmokeTest
                 Pump(() => !duplicates.IsBusy && duplicates.HasResults, TimeSpan.FromSeconds(60));
                 Assert.True(duplicates.HasResults, "No duplicates found. " + duplicates.ProgressText);
                 Assert.Equal(5, duplicates.Rows.Count);
-                Assert.Equal(2, duplicates.Rows.Count(r => r.Action == DuplicateAction.Keep));
-                Assert.Equal(3, duplicates.Rows.Count(r => r.Action == DuplicateAction.Delete));
-                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "a.bin");
-                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "song.bin");
+                Assert.Equal(2, duplicates.Rows.Count(r => r.Action == DuplicateRowAction.Keep));
+                Assert.Equal(3, duplicates.Rows.Count(r => r.Action == DuplicateRowAction.Delete));
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateRowAction.Keep && r.Name == "a.bin");
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateRowAction.Keep && r.Name == "song.bin");
                 Pump(() => false, TimeSpan.FromMilliseconds(400));
                 Screenshot(window, Path.Combine(shots, "13-duplicates.png"));
 
                 // Another rule changes the preview, but nothing is touched yet
                 duplicates.RuleIndex = 1; // newest copy stays
-                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "a_old_copy.bin");
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateRowAction.Keep && r.Name == "a_old_copy.bin");
                 Assert.Equal(9, Directory.GetFiles(dupDir, "*", SearchOption.AllDirectories).Length);
                 duplicates.RuleIndex = 0;
 

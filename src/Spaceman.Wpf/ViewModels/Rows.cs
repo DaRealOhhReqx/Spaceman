@@ -139,25 +139,10 @@ public sealed class OwnerRow
     public string PercentText { get; }
 }
 
-public enum DuplicateAction
-{
-    /// <summary>This copy stays.</summary>
-    Keep,
-
-    /// <summary>This copy is planned for deletion.</summary>
-    Delete,
-
-    /// <summary>This copy stays because it lies in a protected folder.</summary>
-    Protected,
-
-    /// <summary>The group is left untouched (see the tooltip for the reason).</summary>
-    Skipped,
-}
-
 /// <summary>A row of the duplicates table: one file of a group of identical files, with what would happen to it.</summary>
 public sealed class DuplicateRow : INodeItem
 {
-    public DuplicateRow(int groupNumber, Node node, DuplicateAction action, CultureInfo culture, string? reasonKey = null)
+    public DuplicateRow(int groupNumber, Node node, DuplicateRowAction action, CultureInfo culture, string? reasonKey = null)
     {
         GroupNumber = groupNumber;
         Node = node;
@@ -176,7 +161,7 @@ public sealed class DuplicateRow : INodeItem
 
     public int GroupNumber { get; }
 
-    public DuplicateAction Action { get; }
+    public DuplicateRowAction Action { get; }
 
     public string ActionText { get; }
 
