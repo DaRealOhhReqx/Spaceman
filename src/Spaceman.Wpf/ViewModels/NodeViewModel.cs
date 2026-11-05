@@ -1,4 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Input;
 using Spaceman.Core.Model;
 using Spaceman.Core.Util;
 using Spaceman.Wpf.Localization;
@@ -33,6 +36,43 @@ public sealed class NodeViewModel : ViewModelBase
     {
         _label = label;
     }
+
+    /// <summary>Context menu command: shows the item in Windows Explorer. Parameter: the <see cref="NodeViewModel"/>.</summary>
+    public static ICommand OpenInExplorerCommand { get; } = new RelayCommand(parameter =>
+    {
+        if (parameter is not NodeViewModel { Node: { } node })
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{node.FullPath}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    });
+
+    /// <summary>Context menu command: copies the full path to the clipboard. Parameter: the <see cref="NodeViewModel"/>.</summary>
+    public static ICommand CopyPathCommand { get; } = new RelayCommand(parameter =>
+    {
+        if (parameter is not NodeViewModel { Node: { } node })
+        {
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(node.FullPath);
+        }
+        catch (Exception ex)
+        {
+            // The clipboard can be locked by another process.
+            MessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    });
 
     public Node? Node { get; }
 

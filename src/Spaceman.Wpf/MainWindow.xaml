@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ctl="clr-namespace:Spaceman.Wpf.Controls"
         xmlns:loc="clr-namespace:Spaceman.Wpf.Localization"
+        xmlns:vm="clr-namespace:Spaceman.Wpf.ViewModels"
         Title="{Binding [AppTitle], Source={x:Static loc:Loc.Instance}}"
         Width="1300" Height="800" MinWidth="900" MinHeight="520"
         FontFamily="Segoe UI" FontSize="13">
@@ -67,7 +68,7 @@
                 <ColumnDefinition Width="*" MinWidth="300" />
             </Grid.ColumnDefinitions>
 
-            <TreeView Grid.Column="0" ItemsSource="{Binding TreeRoots}"
+            <TreeView x:Name="FolderTree" Grid.Column="0" ItemsSource="{Binding TreeRoots}"
                       VirtualizingPanel.IsVirtualizing="True"
                       VirtualizingPanel.VirtualizationMode="Recycling"
                       ScrollViewer.CanContentScroll="True"
@@ -76,13 +77,14 @@
                     <Style TargetType="TreeViewItem">
                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                         <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-                        <EventSetter Event="Selected" Handler="TreeItem_Selected" />
                         <Setter Property="ContextMenu">
                             <Setter.Value>
                                 <ContextMenu>
-                                    <MenuItem Click="OpenInExplorer_Click"
+                                    <MenuItem Command="{x:Static vm:NodeViewModel.OpenInExplorerCommand}"
+                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                               Header="{Binding [OpenInExplorer], Source={x:Static loc:Loc.Instance}}" />
-                                    <MenuItem Click="CopyPath_Click"
+                                    <MenuItem Command="{x:Static vm:NodeViewModel.CopyPathCommand}"
+                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                               Header="{Binding [CopyPath], Source={x:Static loc:Loc.Instance}}" />
                                 </ContextMenu>
                             </Setter.Value>
