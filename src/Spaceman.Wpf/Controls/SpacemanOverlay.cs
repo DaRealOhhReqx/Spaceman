@@ -202,7 +202,7 @@ public sealed class SpacemanOverlay : FrameworkElement
         get
         {
             var size = Math.Min(ActualWidth, ActualHeight);
-            return Math.Clamp(size / 330, 0.42, 0.95);
+            return Math.Clamp(size / 320, 0.5, 0.95);
         }
     }
 
@@ -486,7 +486,7 @@ public sealed class SpacemanOverlay : FrameworkElement
                 var tip = TipWorld(s);
                 _tipX = tip.X;
                 var color = _current is { } ghost ? SolidOf(ghost.Brush) : DustBrush;
-                var count = Poisson(dt * 120);
+                var count = Poisson(dt * 150);
                 for (var i = 0; i < count; i++)
                 {
                     SpawnDust(tip, _random.NextDouble() < 0.55 ? color : _random.NextDouble() < 0.8 ? DustBrush : SparkBrush, s, 1);
@@ -655,7 +655,7 @@ public sealed class SpacemanOverlay : FrameworkElement
             VX = -(50 + _random.NextDouble() * 150) * s * strength * _facing,
             VY = -(10 + _random.NextDouble() * 90) * s,
             Life = 0.45 + _random.NextDouble() * 0.7,
-            Size = (1.4 + _random.NextDouble() * 3) * s,
+            Size = (1.8 + _random.NextDouble() * 3.4) * s,
             Brush = brush,
         });
     }

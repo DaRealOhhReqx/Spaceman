@@ -233,6 +233,11 @@ public sealed class MainWindowSmokeTest
                 vm.ScanPath = dupDir;
                 window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
                 Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => false, TimeSpan.FromMilliseconds(500));
+                if (vm.IsScanRunning)
+                {
+                    Screenshot(window, Path.Combine(shots, "17-scanning.png")); // the spaceman with his radar
+                }
                 Pump(() => !vm.IsScanning && vm.TreemapRoot?.FullPath == dupRoot, TimeSpan.FromSeconds(60));
                 Assert.Equal(dupRoot, vm.TreemapRoot?.FullPath);
                 Assert.Equal(9, vm.TreemapRoot!.FileCount);
@@ -260,12 +265,17 @@ public sealed class MainWindowSmokeTest
                 // Reports as Excel and PDF, with the current scope, the treemap picture and the duplicate list
                 var xlsx = Path.Combine(shots, "sample-report.xlsx");
                 var pdf = Path.Combine(shots, "sample-report.pdf");
-                var excelTask = vm.ExportReportAsync(xlsx);
-                Pump(() => excelTask.IsCompleted, TimeSpan.FromSeconds(120));
-                excelTask.GetAwaiter().GetResult();
-                var pdfTask = vm.ExportReportAsync(pdf);
-                Pump(() => pdfTask.IsCompleted, TimeSpan.FromSeconds(120));
-                pdfTask.GetAwaiter().GetResult();
+                // Started from inside the dispatcher loop like a button click, so the end of the export (status text,
+                // busy flag) runs on the UI thread again and the window shows it.
+                Task? excelTask = null;
+                window.Dispatcher.BeginInvoke(() => excelTask = vm.ExportReportAsync(xlsx));
+                Pump(() => excelTask is { IsCompleted: true }, TimeSpan.FromSeconds(120));
+                excelTask!.GetAwaiter().GetResult();
+                Task? pdfTask = null;
+                window.Dispatcher.BeginInvoke(() => pdfTask = vm.ExportReportAsync(pdf));
+                Pump(() => pdfTask is { IsCompleted: true }, TimeSpan.FromSeconds(120));
+                pdfTask!.GetAwaiter().GetResult();
+                Assert.False(vm.IsScanning, "Still busy after the reports");
                 Assert.True(new FileInfo(xlsx).Length > 5000, "Excel report is missing or empty. " + vm.StatusText);
                 Assert.True(new FileInfo(pdf).Length > 5000, "PDF report is missing or empty. " + vm.StatusText);
                 Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(xlsx), 0, 2));
@@ -316,6 +326,8 @@ public sealed class MainWindowSmokeTest
                 window.Dispatcher.BeginInvoke(() => deleteTask = vm.DeleteFilesAsync(new[] { uniqueNode }, toRecycleBin: false));
                 Pump(() => deleteTask is { IsCompleted: true }, TimeSpan.FromSeconds(60));
                 deleteTask!.GetAwaiter().GetResult();
+                Assert.False(vm.IsScanning, "Still busy after deleting");
+                Assert.Contains("gelöscht", vm.StatusText);
 
                 // The spaceman sweeps the deleted file off the map (two moments of the animation).
                 var overlay = Assert.IsType<Spaceman.Wpf.Controls.SpacemanOverlay>(window.FindName("SpacemanView"));
