@@ -88,8 +88,12 @@ public sealed class NtfsFormatTests
 public sealed class MftScannerTests : IDisposable
 {
     private static readonly bool InCi = Environment.GetEnvironmentVariable("CI") == "true";
-    private const FileAttributes ComparedAttributes =
-        FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.Directory | FileAttributes.ReparsePoint;
+    // For files, "reparse point" and "sparse" differ between the table (always accurate) and the folder listing
+    // (e.g. for files compressed by Windows), so only folders are compared by reparse point. Folders decide
+    // whether a scan follows them, files are only counted.
+    private const FileAttributes ComparedFileAttributes =
+        FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.Directory;
+    private const FileAttributes ComparedFolderAttributes = ComparedFileAttributes | FileAttributes.ReparsePoint;
 
     private readonly string _dir = Directory.CreateTempSubdirectory("spaceman-mft-").FullName;
 
@@ -229,7 +233,7 @@ public sealed class MftScannerTests : IDisposable
             foreach (var child in node.Children)
             {
                 var childPath = path + "\\" + child.Name;
-                map[childPath] = (child.IsDirectory, child.Size, child.Attributes & ComparedAttributes, child.Flags, child.Modified, child.Attributes);
+                map[childPath] = (child.IsDirectory, child.Size, child.Attributes & (child.IsDirectory ? ComparedFolderAttributes : ComparedFileAttributes), child.Flags, child.Modified, child.Attributes);
                 if (child.IsDirectory)
                 {
                     stack.Push((child, childPath));

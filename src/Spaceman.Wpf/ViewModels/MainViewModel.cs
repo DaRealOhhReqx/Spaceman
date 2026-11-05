@@ -12,6 +12,7 @@ using Spaceman.Core.Export;
 using Spaceman.Core.Model;
 using Spaceman.Core.Network;
 using Spaceman.Core.Reporting;
+using Spaceman.Core.Scanning.Mft;
 using Spaceman.Core.Scanning;
 using Spaceman.Core.Storage;
 using Spaceman.Core.Util;
@@ -35,6 +36,7 @@ public sealed class MainViewModel : ViewModelBase
     private int _errorCount;
     private int _colorModeIndex;
     private bool _readOwners;
+    private bool _useMft;
     private int _treemapRevision;
     private string? _netUser;
     private string? _netPassword; // only kept in memory for this session, never saved
@@ -47,6 +49,7 @@ public sealed class MainViewModel : ViewModelBase
         Loc.Instance.Language = _settings.Language;
         _languageIndex = Loc.Instance.Language == "en" ? 1 : 0;
         _readOwners = _settings.ReadOwners;
+        _useMft = _settings.UseMft;
 
         Drives = new ObservableCollection<string>(
             DriveInfo.GetDrives()
@@ -168,6 +171,23 @@ public sealed class MainViewModel : ViewModelBase
             }
         }
     }
+
+    /// <summary>Try the fast scan via the NTFS master file table (needs administrator rights).</summary>
+    public bool UseMft
+    {
+        get => _useMft;
+        set
+        {
+            if (Set(ref _useMft, value))
+            {
+                _settings.UseMft = value;
+                _settings.Save();
+            }
+        }
+    }
+
+    /// <summary>The scan that is currently shown (null before the first scan).</summary>
+    public ScanResult? CurrentResult => _result;
 
     public bool HasCredentials => !string.IsNullOrEmpty(_netUser);
 
@@ -293,9 +313,10 @@ public sealed class MainViewModel : ViewModelBase
                 connection = await Task.Run(() => NetworkConnection.Connect(shareRoot, user, password));
             }
 
-            var options = ScanOptions.ForPath(path, ReadOwners);
+            var options = ScanOptions.ForPath(path, ReadOwners, UseMft);
             var result = await new DiskScanner().ScanAsync(path, options, progress, _cts.Token);
             SetResult(result);
+            StatusText += DescribeMode(result);
             _settings.LastPath = path;
             _settings.Save();
         }
@@ -316,6 +337,31 @@ public sealed class MainViewModel : ViewModelBase
             _cts?.Dispose();
             _cts = null;
         }
+    }
+
+    /// <summary>Tells whether the fast scan was used or, if it was requested, why not.</summary>
+    private static string DescribeMode(ScanResult result)
+    {
+        if (result.Mode == ScanMode.Mft)
+        {
+            return " · " + Loc.T("ScanModeMft");
+        }
+
+        if (result.MftFallback is not { } reason)
+        {
+            return string.Empty;
+        }
+
+        var text = reason switch
+        {
+            MftFallbackReason.NotWindows => Loc.T("MftReasonNotWindows"),
+            MftFallbackReason.NetworkPath => Loc.T("MftReasonNetworkPath"),
+            MftFallbackReason.NotNtfs => Loc.T("MftReasonNotNtfs"),
+            MftFallbackReason.NotElevated => Loc.T("MftReasonNotElevated"),
+            MftFallbackReason.OwnersRequested => Loc.T("MftReasonOwners"),
+            _ => result.MftFallbackDetail ?? string.Empty,
+        };
+        return " · " + string.Format(Loc.Instance.Culture, Loc.T("MftFallback"), text);
     }
 
     private static string DescribeProgress(ScanProgress p, CultureInfo culture)

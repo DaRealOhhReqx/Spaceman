@@ -94,6 +94,10 @@
             <CheckBox Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding ReadOwners}"
                       ToolTip="{Binding [ReadOwnersHint], Source={x:Static loc:Loc.Instance}}"
                       Content="{Binding [ReadOwners], Source={x:Static loc:Loc.Instance}}" />
+            <CheckBox Margin="10,0,0,0" VerticalAlignment="Center" IsChecked="{Binding UseMft}"
+                      IsEnabled="{Binding IsElevated}"
+                      ToolTip="{Binding [UseMftHint], Source={x:Static loc:Loc.Instance}}"
+                      Content="{Binding [UseMft], Source={x:Static loc:Loc.Instance}}" />
             <Button Margin="18,0,0,0" Command="{Binding SaveScanCommand}"
                     Content="{Binding [SaveScan], Source={x:Static loc:Loc.Instance}}" />
             <Button Command="{Binding LoadScanCommand}"

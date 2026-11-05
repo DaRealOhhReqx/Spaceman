@@ -194,6 +194,15 @@ public sealed class Loc : INotifyPropertyChanged
         ["RepGeneratedBy"] = ("Erstellt mit Spaceman", "Created with Spaceman"),
         ["ReportDone"] = ("Bericht gespeichert", "Report saved"),
         ["ReportFailed"] = ("Bericht konnte nicht erstellt werden", "The report could not be created"),
+        ["UseMft"] = ("Schnell-Scan (MFT)", "Fast scan (MFT)"),
+        ["UseMftHint"] = ("Liest die Dateitabelle (MFT) eines lokalen NTFS-Laufwerks direkt: sehr schnell. Braucht Administratorrechte („Als Administrator neu starten“) und lässt sich nicht mit „Besitzer erfassen“ kombinieren. Dateien, die erst vor wenigen Sekunden verändert wurden, können noch alte Größen zeigen.", "Reads the file table (MFT) of a local NTFS drive directly: very fast. Needs administrator rights (“Restart as administrator”) and cannot be combined with “Read owners”. Files changed only seconds ago may still show old sizes."),
+        ["ScanModeMft"] = ("Schnell-Scan (MFT)", "Fast scan (MFT)"),
+        ["MftFallback"] = ("Schnell-Scan nicht möglich ({0}), normaler Scan", "Fast scan not possible ({0}), normal scan used"),
+        ["MftReasonNotWindows"] = ("nur unter Windows", "Windows only"),
+        ["MftReasonNetworkPath"] = ("Netzwerkpfad", "network path"),
+        ["MftReasonNotNtfs"] = ("kein NTFS-Laufwerk", "not an NTFS drive"),
+        ["MftReasonNotElevated"] = ("Administratorrechte fehlen", "administrator rights missing"),
+        ["MftReasonOwners"] = ("nicht mit „Besitzer erfassen“ kombinierbar", "cannot be combined with “Read owners”"),
         ["PathPlaceholderError"] = ("Bitte einen Pfad angeben.", "Please enter a path."),
     };
 

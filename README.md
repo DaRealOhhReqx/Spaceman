@@ -14,7 +14,14 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 | **Duplikate** finden (Größe → Anfang/Ende → Prüfsumme, Hard Links zählen nicht) und **bereinigen** | ✅ |
 | Scan speichern/laden (SQLite), CSV-Export des Baums und jeder Liste | ✅ |
 | **Bericht als Excel oder PDF** („Bericht (Excel/PDF)…“): Zusammenfassung, Treemap-Bild, Ordner, größte/alte Dateien, Dateitypen, Alter, Besitzer, Duplikate – mit dem Umfang und den Filtern der Auswertungs-Tabs | ✅ |
-| MFT-Schnellmodus für lokale NTFS-Laufwerke, Installer | geplant |
+| **Schnell-Scan (MFT)** für lokale NTFS-Laufwerke: liest die Dateitabelle direkt, in Sekunden statt Minuten | ✅ |
+| Installer | geplant |
+
+### Schnell-Scan (MFT)
+- Nur mit **Administratorrechten** („Als Administrator neu starten“), nur für **lokale NTFS-Laufwerke** und nicht zusammen mit „Besitzer erfassen“. Sonst läuft automatisch der normale Scan; die Statuszeile nennt den Grund.
+- Das Ergebnis ist derselbe Baum wie beim normalen Scan (der Build vergleicht beide auf einem echten NTFS-Laufwerk).
+- Bei einem ganzen Laufwerk sind auch Dateien enthalten, die der normale Scan nicht lesen darf (z. B. `System Volume Information`), die Summe kann daher größer sein.
+- Gelesen wird, was bereits auf dem Laufwerk steht: Änderungen von vor wenigen Sekunden können fehlen oder alte Größen zeigen.
 
 ### Berichte
 - **Excel:** ein Blatt „Zusammenfassung“ (mit Treemap-Bild) und je ein Blatt pro Tabelle. Größen, Prozente und Daten sind echte Zahlen (sortier- und filterbar), die Kopfzeile ist fixiert, Anteile haben Balken.

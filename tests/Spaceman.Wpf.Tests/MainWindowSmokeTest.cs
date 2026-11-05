@@ -293,6 +293,39 @@ public sealed class MainWindowSmokeTest
                 }
             }
 
+            // --- Phase 5: fast scan via the master file table (the CI build runs with administrator rights) ---
+            if (vm.IsElevated)
+            {
+                var before = vm.CurrentResult;
+                vm.ReadOwners = false;
+                vm.UseMft = true;
+                vm.ScanPath = sample;
+                window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
+                Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => !vm.IsScanning && !ReferenceEquals(vm.CurrentResult, before), TimeSpan.FromSeconds(120));
+                Assert.False(vm.IsScanning, vm.StatusText);
+                Assert.Equal(Spaceman.Core.Scanning.ScanMode.Mft, vm.CurrentResult!.Mode);
+                Assert.Contains("MFT", vm.StatusText);
+                Assert.True(vm.TreemapRoot!.FileCount > 0);
+
+                // The fast scan cannot read owners: the normal scan runs and the status says why.
+                before = vm.CurrentResult;
+                vm.ReadOwners = true;
+                window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
+                Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => !vm.IsScanning && !ReferenceEquals(vm.CurrentResult, before), TimeSpan.FromSeconds(120));
+                Assert.Equal(Spaceman.Core.Scanning.ScanMode.Standard, vm.CurrentResult!.Mode);
+                Assert.Contains("nicht möglich", vm.StatusText);
+                Assert.Equal(18, vm.TreemapRoot!.FileCount);
+
+                vm.ReadOwners = false;
+                vm.UseMft = false;
+            }
+            else
+            {
+                Assert.False(Environment.GetEnvironmentVariable("CI") == "true", "The CI build is expected to run with administrator rights.");
+            }
+
             // --- a real UNC path (the CI workflow shares a local folder as \\localhost\spaceman-test) ---
             var unc = Environment.GetEnvironmentVariable("SPACEMAN_TEST_UNC");
             if (!string.IsNullOrEmpty(unc))
