@@ -1,0 +1,215 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using Spaceman.Core.Model;
+using Spaceman.Core.Treemap;
+using Spaceman.Core.Util;
+
+namespace Spaceman.Wpf.Controls;
+
+/// <summary>Draws a squarified treemap of <see cref="Root"/>. Single click selects, double click opens a folder.</summary>
+public sealed class TreemapControl : FrameworkElement
+{
+    public static readonly DependencyProperty RootProperty = DependencyProperty.Register(
+        nameof(Root), typeof(Node), typeof(TreemapControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender,
+            (d, _) => ((TreemapControl)d).ResetLayout()));
+
+    public static readonly DependencyProperty SelectedNodeProperty = DependencyProperty.Register(
+        nameof(SelectedNode), typeof(Node), typeof(TreemapControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty HoveredNodeProperty = DependencyProperty.Register(
+        nameof(HoveredNode), typeof(Node), typeof(TreemapControl),
+        new FrameworkPropertyMetadata(null));
+
+    private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x24)));
+    private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(110, 0, 0, 0), 0.6);
+    private static readonly Pen SelectionPen = FrozenPen(Colors.White, 2);
+    private static readonly Typeface LabelFont = new("Segoe UI");
+
+    private static readonly Dictionary<string, FileCategory> CategoryCache = new();
+
+    private List<TreemapRect>? _rects;
+    private Size _layoutSize;
+
+    public Node? Root
+    {
+        get => (Node?)GetValue(RootProperty);
+        set => SetValue(RootProperty, value);
+    }
+
+    public Node? SelectedNode
+    {
+        get => (Node?)GetValue(SelectedNodeProperty);
+        set => SetValue(SelectedNodeProperty, value);
+    }
+
+    public Node? HoveredNode
+    {
+        get => (Node?)GetValue(HoveredNodeProperty);
+        set => SetValue(HoveredNodeProperty, value);
+    }
+
+    public event EventHandler<Node>? NodeClicked;
+
+    public event EventHandler<Node>? NodeActivated;
+
+    private void ResetLayout() => _rects = null;
+
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    {
+        base.OnRenderSizeChanged(sizeInfo);
+        _rects = null;
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var width = ActualWidth;
+        var height = ActualHeight;
+        dc.DrawRectangle(BackgroundBrush, null, new Rect(0, 0, width, height));
+
+        var root = Root;
+        if (root is null || width < 2 || height < 2)
+        {
+            return;
+        }
+
+        if (_rects is null || _layoutSize.Width != width || _layoutSize.Height != height)
+        {
+            _rects = TreemapLayout.Compute(root, width, height);
+            _layoutSize = new Size(width, height);
+        }
+
+        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var labels = 0;
+        Rect? selected = null;
+        var selectedNode = SelectedNode;
+
+        foreach (var r in _rects)
+        {
+            var rect = new Rect(r.X, r.Y, r.Width, r.Height);
+            if (r.IsLeaf)
+            {
+                dc.DrawRectangle(BrushFor(r.Node), BorderPen, rect);
+                if (labels < 400 && r.Width > 70 && r.Height > 16)
+                {
+                    var text = new FormattedText(
+                        r.Node.Name,
+                        CultureInfo.CurrentUICulture,
+                        FlowDirection.LeftToRight,
+                        LabelFont,
+                        11,
+                        Brushes.White,
+                        dpi)
+                    {
+                        MaxTextWidth = r.Width - 6,
+                        MaxTextHeight = r.Height - 2,
+                        Trimming = TextTrimming.CharacterEllipsis,
+                    };
+                    dc.DrawText(text, new Point(r.X + 3, r.Y + 1));
+                    labels++;
+                }
+            }
+            else
+            {
+                dc.DrawRectangle(CategoryColors.Container, BorderPen, rect);
+            }
+
+            if (selectedNode is not null && ReferenceEquals(r.Node, selectedNode))
+            {
+                selected = rect;
+            }
+        }
+
+        if (selected is { } s)
+        {
+            dc.DrawRectangle(null, SelectionPen, new Rect(s.X + 1, s.Y + 1, Math.Max(0, s.Width - 2), Math.Max(0, s.Height - 2)));
+        }
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        HoveredNode = HitTest(e.GetPosition(this));
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        HoveredNode = null;
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        var node = HitTest(e.GetPosition(this));
+        if (node is null)
+        {
+            return;
+        }
+
+        if (e.ClickCount >= 2)
+        {
+            NodeActivated?.Invoke(this, node);
+        }
+        else
+        {
+            NodeClicked?.Invoke(this, node);
+        }
+    }
+
+    private Node? HitTest(Point p)
+    {
+        if (_rects is null)
+        {
+            return null;
+        }
+
+        // Children are emitted after their container, so searching backwards finds the innermost rectangle.
+        for (var i = _rects.Count - 1; i >= 0; i--)
+        {
+            var r = _rects[i];
+            if (p.X >= r.X && p.X < r.X + r.Width && p.Y >= r.Y && p.Y < r.Y + r.Height)
+            {
+                return r.Node;
+            }
+        }
+
+        return null;
+    }
+
+    private static Brush BrushFor(Node node)
+    {
+        if (node.IsDirectory)
+        {
+            return CategoryColors.Folder;
+        }
+
+        var ext = node.Extension;
+        if (!CategoryCache.TryGetValue(ext, out var category))
+        {
+            category = FileCategories.Of(ext);
+            CategoryCache[ext] = category;
+        }
+
+        return CategoryColors.For(category);
+    }
+
+    private static Brush Frozen(Brush brush)
+    {
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Pen FrozenPen(Color color, double thickness)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        var pen = new Pen(brush, thickness);
+        pen.Freeze();
+        return pen;
+    }
+}
