@@ -58,6 +58,12 @@ public sealed class CleanupReport
 
     /// <summary>Files that are really gone and must be removed from the scanned tree.</summary>
     public IReadOnlyList<Node> RemovedNodes => Entries.Where(e => IsRemoved(e) && e.Node is not null).Select(e => e.Node!).ToList();
+
+    /// <summary>Files that are no longer on the disk (deleted now, or found missing). They must leave the scanned tree.</summary>
+    public IReadOnlyList<Node> GoneNodes => Entries
+        .Where(e => (IsRemoved(e) || e.Outcome == CleanupOutcome.SkippedMissing) && e.Node is not null)
+        .Select(e => e.Node!)
+        .ToList();
 }
 
 /// <summary>Removes one file. Replaceable, so the safety checks can be tested without deleting anything.</summary>

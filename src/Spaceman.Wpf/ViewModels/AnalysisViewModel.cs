@@ -9,6 +9,16 @@ using Spaceman.Wpf.Localization;
 
 namespace Spaceman.Wpf.ViewModels;
 
+/// <summary>What the report needs from the analysis tabs: the same scope and filters the user is looking at.</summary>
+public sealed record ReportInput(
+    Node Scope,
+    FileFilter Filter,
+    AgeBasis AgeBasis,
+    DateTime OlderThanUtc,
+    int TopCount,
+    IReadOnlyList<OwnerInfo> Owners,
+    string? FilterDescription);
+
 /// <summary>One entry of the treemap legend in "color by owner" mode. A null name stands for "all other owners".</summary>
 public sealed record OwnerLegendEntry(string? Name, Brush Brush);
 
@@ -209,6 +219,61 @@ public sealed class AnalysisViewModel : ViewModelBase
         private set => Set(ref _oldSummary, value);
     }
 
+    /// <summary>The scope and filters currently set, for the report. Null if nothing was scanned yet.</summary>
+    public ReportInput? CreateReportInput()
+    {
+        var scope = CurrentScope;
+        if (scope is null)
+        {
+            return null;
+        }
+
+        var filter = new FileFilter
+        {
+            MinSize = MinSizes[Math.Clamp(_minSizeIndex, 0, MinSizes.Length - 1)],
+            Category = _typeFilterIndex <= 0 ? null : (FileCategory)(_typeFilterIndex - 1),
+            OwnerId = SelectedOwnerId,
+            Text = string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim(),
+        };
+        var cutoff = DateTime.UtcNow.AddMonths(-ThresholdMonths[Math.Clamp(_thresholdIndex, 0, ThresholdMonths.Length - 1)]);
+        return new ReportInput(
+            scope,
+            filter,
+            AgeBasis,
+            cutoff,
+            TopCounts[Math.Clamp(_topCountIndex, 0, TopCounts.Length - 1)],
+            _owners,
+            DescribeFilter());
+    }
+
+    private string? DescribeFilter()
+    {
+        var culture = Loc.Instance.Culture;
+        var parts = new List<string>();
+        if (_minSizeIndex > 0)
+        {
+            parts.Add($"{Loc.T("MinSize")}: >= {SizeFormatter.Format(MinSizes[Math.Clamp(_minSizeIndex, 0, MinSizes.Length - 1)], culture)}");
+        }
+
+        if (_typeFilterIndex > 0)
+        {
+            parts.Add($"{Loc.T("TypeFilter")}: {Loc.T("Cat" + (FileCategory)(_typeFilterIndex - 1))}");
+        }
+
+        if (SelectedOwnerId is { } owner)
+        {
+            var name = owner >= 0 && owner < _owners.Count ? _owners[owner].Name : Loc.T("OwnerUnknown");
+            parts.Add($"{Loc.T("OwnerFilter")}: {name}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(_searchText))
+        {
+            parts.Add($"{Loc.T("Search")}: {_searchText.Trim()}");
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
     /// <summary>Called when a scan was loaded: both the whole tree and the shown folder are the new root.</summary>
     public void SetContext(Node? root, Node? current, IReadOnlyList<OwnerInfo>? owners = null)
     {
@@ -263,8 +328,15 @@ public sealed class AnalysisViewModel : ViewModelBase
 
         _ownerChoiceIds = ids;
         OwnerChoices = texts; // the combo box resets its selection while the list is replaced ...
-        _ownerFilterIndex = Math.Max(0, ids.IndexOf(previous));
-        Raise(nameof(OwnerFilterIndex)); // ... so the selection is pushed back afterwards
+        var wanted = Math.Max(0, ids.IndexOf(previous));
+
+        // A replaced list leaves the combo box with a stale index: its SelectedIndex still says "0" while nothing is
+        // selected, and setting 0 again changes nothing, so the box stayed empty (seen after switching the language).
+        // First hand it -1 (a real change), then the wanted index (a real change again, which selects the item).
+        _ownerFilterIndex = -1;
+        Raise(nameof(OwnerFilterIndex));
+        _ownerFilterIndex = wanted;
+        Raise(nameof(OwnerFilterIndex));
     }
 
     private bool Change(ref int field, int value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)

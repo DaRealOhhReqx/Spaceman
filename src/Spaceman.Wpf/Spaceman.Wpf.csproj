@@ -6,10 +6,22 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Spaceman</AssemblyName>
     <RootNamespace>Spaceman.Wpf</RootNamespace>
+    <ApplicationIcon>Assets\Spaceman.ico</ApplicationIcon>
+    <!-- The dark control styles ship ~60 translated resource assemblies; the program has its own German/English texts. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Spaceman.Core\Spaceman.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dark control styles (MIT); the space look itself is in Themes/Space.xaml -->
+    <PackageReference Include="ModernWpfUI" Version="0.9.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Logo.png" />
   </ItemGroup>
 
 </Project>

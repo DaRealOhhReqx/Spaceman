@@ -37,16 +37,111 @@ jobs:
       - name: Test
         run: dotnet test Spaceman.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx"
 
+      # Artifacts need a login to download. This prints a few of the UI-test screenshots into the log as
+      # base64 JPEG (between BEGIN-SHOT / END-SHOT lines), so the look of the program can be checked from the log alone.
+      - name: Screenshots in the log (base64 JPEG)
+        if: always()
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+          $quality = New-Object System.Drawing.Imaging.EncoderParameters(1)
+          $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]72)
+          foreach ($name in '1-start-de.png', '17-scanning.png', '16-sweep-a.png', '16-sweep-b.png', '7-english.png') {
+            $file = Get-ChildItem -Path 'tests\Spaceman.Wpf.Tests\bin\Release' -Recurse -Filter $name | Select-Object -First 1
+            if (-not $file) { Write-Host "No screenshot $name"; continue }
+            $image = [System.Drawing.Image]::FromFile($file.FullName)
+            $stream = New-Object System.IO.MemoryStream
+            $image.Save($stream, $codec, $quality)
+            $image.Dispose()
+            $text = [Convert]::ToBase64String($stream.ToArray())
+            Write-Host "BEGIN-SHOT $name"
+            for ($i = 0; $i -lt $text.Length; $i += 3000) { Write-Host $text.Substring($i, [Math]::Min(3000, $text.Length - $i)) }
+            Write-Host "END-SHOT $name"
+          }
+
       - name: Publish (single-file, self-contained)
         run: >
           dotnet publish src/Spaceman.Wpf -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+
+      # The tests run against the normal build output. This runs the published single-file exe itself,
+      # where SQLite and the PDF library are bundled into the file.
+      - name: Self-test of the published exe
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'selftest-published'
+          $process = Start-Process -FilePath 'publish\Spaceman.exe' -ArgumentList '--selftest', $out -Wait -PassThru
+          $report = Join-Path $out 'selftest.txt'
+          if (Test-Path $report) { Get-Content $report } else { Write-Host 'No selftest.txt was written' }
+          if ($process.ExitCode -ne 0 -or -not (Test-Path $report) -or (Select-String -Path $report -Pattern '^FAIL' -Quiet)) {
+            throw 'Self-test of the published exe failed'
+          }
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y | Out-Null
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          & $iscc "/DAppVersion=$version" 'installer\Spaceman.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+          Get-ChildItem installer\output
+
+      - name: Test the installer (silent install, self-test, uninstall)
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem 'installer\output\Spaceman-Setup-*.exe' | Select-Object -First 1).FullName
+          $target = Join-Path $env:RUNNER_TEMP 'SpacemanInstalled'
+          Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$target" -Wait
+          $exe = Join-Path $target 'Spaceman.exe'
+          if (-not (Test-Path $exe)) { throw 'The installer did not install Spaceman.exe' }
+
+          $out = Join-Path $env:RUNNER_TEMP 'selftest-installed'
+          $process = Start-Process -FilePath $exe -ArgumentList '--selftest', $out -Wait -PassThru
+          $report = Join-Path $out 'selftest.txt'
+          if (Test-Path $report) { Get-Content $report }
+          if ($process.ExitCode -ne 0 -or -not (Test-Path $report) -or (Select-String -Path $report -Pattern '^FAIL' -Quiet)) {
+            throw 'Self-test of the installed program failed'
+          }
+
+          $uninstaller = Get-ChildItem $target -Filter 'unins*.exe' | Select-Object -First 1
+          if (-not $uninstaller) { throw 'The installer did not create an uninstaller' }
+          Start-Process -FilePath $uninstaller.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $exe) { throw 'The uninstaller left Spaceman.exe behind' }
+          Write-Host 'Install, self-test and uninstall worked.'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Spaceman-Setup
+          path: installer/output/Spaceman-Setup-*.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-output
+          path: |
+            ${{ runner.temp }}/selftest-installed/selftest.txt
+            ${{ runner.temp }}/selftest-installed/selftest-report.*
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:
           name: Spaceman-win-x64
           path: publish/Spaceman.exe
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample-reports
+          path: |
+            tests/Spaceman.Wpf.Tests/bin/Release/**/screenshots/*.xlsx
+            tests/Spaceman.Wpf.Tests/bin/Release/**/screenshots/*.pdf
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         if: always()

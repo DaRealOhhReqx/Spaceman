@@ -40,7 +40,7 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
     /// <summary>Context menu command: shows the item in Windows Explorer. Parameter: an <see cref="INodeItem"/> (tree row or list row).</summary>
     public static ICommand OpenInExplorerCommand { get; } = new RelayCommand(parameter =>
     {
-        if (parameter is not INodeItem { Node: { } node })
+        if (NodeActions.NodeFrom(parameter) is not { } node)
         {
             return;
         }
@@ -51,14 +51,14 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SpaceMessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     });
 
     /// <summary>Context menu command: copies the full path to the clipboard. Parameter: an <see cref="INodeItem"/> (tree row or list row).</summary>
     public static ICommand CopyPathCommand { get; } = new RelayCommand(parameter =>
     {
-        if (parameter is not INodeItem { Node: { } node })
+        if (NodeActions.NodeFrom(parameter) is not { } node)
         {
             return;
         }
@@ -70,9 +70,19 @@ public sealed class NodeViewModel : ViewModelBase, INodeItem
         catch (Exception ex)
         {
             // The clipboard can be locked by another process.
-            MessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SpaceMessageBox.Show(ex.Message, "Spaceman", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     });
+
+    /// <summary>Context menu command: moves the selected files to the recycle bin (after a confirmation).</summary>
+    public static ICommand DeleteToRecycleCommand { get; } = new RelayCommand(
+        parameter => NodeActions.RequestDelete(NodeActions.FilesFrom(parameter), recycle: true),
+        parameter => NodeActions.CanDelete(parameter));
+
+    /// <summary>Context menu command: deletes the selected files for good (after a confirmation).</summary>
+    public static ICommand DeletePermanentlyCommand { get; } = new RelayCommand(
+        parameter => NodeActions.RequestDelete(NodeActions.FilesFrom(parameter), recycle: false),
+        parameter => NodeActions.CanDelete(parameter));
 
     public Node? Node { get; }
 

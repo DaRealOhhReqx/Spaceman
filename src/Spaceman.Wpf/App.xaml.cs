@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using Spaceman.Wpf.Services;
 
 namespace Spaceman.Wpf;
 
@@ -10,6 +11,17 @@ public partial class App : Application
     {
         DispatcherUnhandledException += OnUnhandledException;
         base.OnStartup(e);
+
+        // "Spaceman.exe --selftest <folder>": run the main features without a window (used by the build).
+        if (e.Args.Length >= 2 && e.Args[0] == "--selftest")
+        {
+            var code = SelfTest.Run(e.Args[1]);
+            Environment.ExitCode = code;
+            Shutdown(code);
+            return;
+        }
+
+        new MainWindow().Show();
     }
 
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

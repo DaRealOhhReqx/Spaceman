@@ -14,6 +14,9 @@ public sealed class AppSettings
     /// <summary>Remembers the "read owners" checkbox. Passwords are never saved.</summary>
     public bool ReadOwners { get; set; }
 
+    /// <summary>Remembers the "fast scan (MFT)" checkbox.</summary>
+    public bool UseMft { get; set; }
+
     public static AppSettings Load()
     {
         try

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Spaceman.Core.Model;
 using Spaceman.Core.Network;
+using Spaceman.Core.Scanning.Mft;
 
 namespace Spaceman.Core.Scanning;
 
@@ -25,6 +26,16 @@ public sealed record ScanProgress(
 
 public sealed record ScanError(string Path, string Message);
 
+/// <summary>How a scan was carried out.</summary>
+public enum ScanMode
+{
+    /// <summary>Folder by folder (works everywhere).</summary>
+    Standard,
+
+    /// <summary>Fast scan: the NTFS master file table was read directly.</summary>
+    Mft,
+}
+
 public sealed class ScanOptions
 {
     /// <summary>Number of folders read in parallel. Network shares are latency-bound and need more than local disks.</summary>
@@ -32,6 +43,12 @@ public sealed class ScanOptions
 
     /// <summary>Also read the owner of every file and folder. Slower, especially over the network.</summary>
     public bool ReadOwners { get; init; }
+
+    /// <summary>
+    /// Try the fast scan via the NTFS master file table (administrator rights, local NTFS drive, no owners).
+    /// If it is not possible the normal scan runs and the result says why.
+    /// </summary>
+    public bool UseMft { get; init; }
 
     /// <summary>How often a folder read is repeated after a network hiccup (0 = never).</summary>
     public int RetryAttempts { get; init; } = 3;
@@ -44,13 +61,14 @@ public sealed class ScanOptions
     public static int NetworkParallelism => 24;
 
     /// <summary>Options suited to the path: more parallel reads for UNC paths and network drives.</summary>
-    public static ScanOptions ForPath(string path, bool readOwners = false)
+    public static ScanOptions ForPath(string path, bool readOwners = false, bool useMft = false)
     {
         var network = NetworkPaths.IsUnc(path) || NetworkPaths.IsNetworkDrive(path);
         return new ScanOptions
         {
             MaxDegreeOfParallelism = network ? NetworkParallelism : LocalParallelism,
             ReadOwners = readOwners,
+            UseMft = useMft,
         };
     }
 }
@@ -72,6 +90,13 @@ public sealed class ScanResult
 
     /// <summary>How many folder reads had to be repeated because of network problems.</summary>
     public long Retries { get; init; }
+
+    public ScanMode Mode { get; init; }
+
+    /// <summary>Set if the fast scan was requested but the normal scan ran instead.</summary>
+    public MftFallbackReason? MftFallback { get; init; }
+
+    public string? MftFallbackDetail { get; init; }
 }
 
 /// <summary>
@@ -154,6 +179,31 @@ public sealed class DiskScanner
             throw new DirectoryNotFoundException(rootPath);
         }
 
+        MftFallbackReason? mftFallback = null;
+        string? mftDetail = null;
+        if (options.UseMft)
+        {
+            if (options.ReadOwners)
+            {
+                mftFallback = MftFallbackReason.OwnersRequested;
+            }
+            else if (OperatingSystem.IsWindows())
+            {
+                var outcome = MftScanner.TryScan(rootPath, progress, ct);
+                if (outcome.Result is { } fast)
+                {
+                    return fast;
+                }
+
+                mftFallback = outcome.Reason;
+                mftDetail = outcome.Detail;
+            }
+            else
+            {
+                mftFallback = MftFallbackReason.NotWindows;
+            }
+        }
+
         var startedUtc = DateTime.UtcNow;
         var stopwatch = Stopwatch.StartNew();
 
@@ -232,6 +282,8 @@ public sealed class DiskScanner
             Errors = state.Errors.ToArray(),
             Owners = owners,
             Retries = Interlocked.Read(ref state.Retries),
+            MftFallback = mftFallback,
+            MftFallbackDetail = mftDetail,
         };
     }
 

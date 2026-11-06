@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Spaceman.Core.Analysis;
+using Spaceman.Core.Duplicates;
 using Spaceman.Core.Network;
 using Spaceman.Wpf.ViewModels;
 
@@ -47,7 +48,10 @@ public sealed class MainWindowSmokeTest
 
         try
         {
-            _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            // The real App class, so the theme resources (dark controls, space brushes) are loaded like in the program.
+            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.InitializeComponent();
+            Spaceman.Wpf.Controls.SpacemanOverlay.ForceAnimations = true; // the build server may have animations turned off
             var window = new MainWindow
             {
                 Width = 1300,
@@ -181,7 +185,28 @@ public sealed class MainWindowSmokeTest
             var emptyShares = new SharesWindow(string.Empty, null, null) { Owner = window };
             emptyShares.Show();
             Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Screenshot(emptyShares, Path.Combine(shots, "11-shares-empty.png"));
             emptyShares.Close();
+
+            // The program's own message box: it is modal, so the screenshot is taken from inside its message loop.
+            SpaceMessageBox? seenBox = null;
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                seenBox = Application.Current.Windows.OfType<SpaceMessageBox>().FirstOrDefault();
+                if (seenBox is not null)
+                {
+                    Screenshot(seenBox, Path.Combine(shots, "15-message-box.png"));
+                    seenBox.Close(); // like the X of the window: counts as "No"
+                }
+            }));
+            var boxAnswer = SpaceMessageBox.Show(
+                "Diese 3 Dateien werden in den Papierkorb verschoben:\n\nC:\\Daten\\film.mp4  (3,91 MB)\nC:\\Daten\\backup.zip  (2,44 MB)\nC:\\Daten\\clip.mkv  (1,46 MB)\n\nFortfahren?",
+                "Dateien löschen",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            Assert.NotNull(seenBox);
+            Assert.Equal(MessageBoxResult.No, boxAnswer);
 
             // Export data for every tab can be built
             for (var tab = 0; tab < 5; tab++)
@@ -197,7 +222,14 @@ public sealed class MainWindowSmokeTest
             Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
             Screenshot(window, Path.Combine(shots, "7-english.png"));
 
+            // The owner filter must still show its entry after the list was translated (it used to stay empty).
+            var ownerBox = Assert.IsType<System.Windows.Controls.ComboBox>(window.FindName("OwnerFilterBox"));
+            Assert.Equal(0, ownerBox.SelectedIndex);
+            Assert.Equal("All owners", ownerBox.SelectedItem as string);
+
             vm.LanguageIndex = 0;
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Assert.Equal("Alle Besitzer", ownerBox.SelectedItem as string);
 
             // --- Phase 4: find duplicates, preview, clean up ---
             var dupDir = CreateDuplicateSample();
@@ -208,6 +240,11 @@ public sealed class MainWindowSmokeTest
                 vm.ScanPath = dupDir;
                 window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
                 Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => false, TimeSpan.FromMilliseconds(500));
+                if (vm.IsScanRunning)
+                {
+                    Screenshot(window, Path.Combine(shots, "17-scanning.png")); // the spaceman with his radar
+                }
                 Pump(() => !vm.IsScanning && vm.TreemapRoot?.FullPath == dupRoot, TimeSpan.FromSeconds(60));
                 Assert.Equal(dupRoot, vm.TreemapRoot?.FullPath);
                 Assert.Equal(9, vm.TreemapRoot!.FileCount);
@@ -225,16 +262,42 @@ public sealed class MainWindowSmokeTest
                 Pump(() => !duplicates.IsBusy && duplicates.HasResults, TimeSpan.FromSeconds(60));
                 Assert.True(duplicates.HasResults, "No duplicates found. " + duplicates.ProgressText);
                 Assert.Equal(5, duplicates.Rows.Count);
-                Assert.Equal(2, duplicates.Rows.Count(r => r.Action == DuplicateAction.Keep));
-                Assert.Equal(3, duplicates.Rows.Count(r => r.Action == DuplicateAction.Delete));
-                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "a.bin");
-                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "song.bin");
+                Assert.Equal(2, duplicates.Rows.Count(r => r.Action == DuplicateRowAction.Keep));
+                Assert.Equal(3, duplicates.Rows.Count(r => r.Action == DuplicateRowAction.Delete));
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateRowAction.Keep && r.Name == "a.bin");
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateRowAction.Keep && r.Name == "song.bin");
                 Pump(() => false, TimeSpan.FromMilliseconds(400));
                 Screenshot(window, Path.Combine(shots, "13-duplicates.png"));
 
+                // Reports as Excel and PDF, with the current scope, the treemap picture and the duplicate list
+                var xlsx = Path.Combine(shots, "sample-report.xlsx");
+                var pdf = Path.Combine(shots, "sample-report.pdf");
+                // Started from inside the dispatcher loop like a button click, so the end of the export (status text,
+                // busy flag) runs on the UI thread again and the window shows it.
+                Task? excelTask = null;
+                window.Dispatcher.BeginInvoke(() => excelTask = vm.ExportReportAsync(xlsx));
+                Pump(() => excelTask is { IsCompleted: true }, TimeSpan.FromSeconds(120));
+                excelTask!.GetAwaiter().GetResult();
+                Task? pdfTask = null;
+                window.Dispatcher.BeginInvoke(() => pdfTask = vm.ExportReportAsync(pdf));
+                Pump(() => pdfTask is { IsCompleted: true }, TimeSpan.FromSeconds(120));
+                pdfTask!.GetAwaiter().GetResult();
+                Assert.False(vm.IsScanning, "Still busy after the reports");
+                Assert.True(new FileInfo(xlsx).Length > 5000, "Excel report is missing or empty. " + vm.StatusText);
+                Assert.True(new FileInfo(pdf).Length > 5000, "PDF report is missing or empty. " + vm.StatusText);
+                Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(xlsx), 0, 2));
+                Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(pdf), 0, 5));
+                using (var workbook = new ClosedXML.Excel.XLWorkbook(xlsx))
+                {
+                    var sheets = workbook.Worksheets.Select(w => w.Name).ToList();
+                    Assert.Contains("Zusammenfassung", sheets);
+                    Assert.Contains("Duplikate", sheets);
+                    Assert.Equal(1, workbook.Worksheet("Zusammenfassung").Pictures.Count); // the treemap
+                }
+
                 // Another rule changes the preview, but nothing is touched yet
                 duplicates.RuleIndex = 1; // newest copy stays
-                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateAction.Keep && r.Name == "a_old_copy.bin");
+                Assert.Contains(duplicates.Rows, r => r.Action == DuplicateRowAction.Keep && r.Name == "a_old_copy.bin");
                 Assert.Equal(9, Directory.GetFiles(dupDir, "*", SearchOption.AllDirectories).Length);
                 duplicates.RuleIndex = 0;
 
@@ -256,6 +319,45 @@ public sealed class MainWindowSmokeTest
                 Assert.Equal(4, File.ReadAllLines(duplicates.LastLogPath!).Length); // header + three files
                 Pump(() => false, TimeSpan.FromMilliseconds(500));
                 Screenshot(window, Path.Combine(shots, "14-after-cleanup.png"));
+
+                // Delete single files by hand (what the context menu does after the confirmation)
+                vm.Notify = (_, _) => { };
+                vm.LogDirectory = dupLogs;
+                var readOnlyPath = Path.Combine(dupDir, "unique.bin");
+                File.SetAttributes(readOnlyPath, FileAttributes.ReadOnly);
+                var uniqueNode = vm.TreemapRoot!.Children.Single(c => c.Name == "unique.bin");
+                var filesBefore = vm.TreemapRoot.FileCount;
+                var sizeBefore = vm.TreemapRoot.Size;
+                // Started from inside the dispatcher loop, like a menu click: the rest of the method then runs on the UI thread.
+                Task? deleteTask = null;
+                window.Dispatcher.BeginInvoke(() => deleteTask = vm.DeleteFilesAsync(new[] { uniqueNode }, toRecycleBin: false));
+                Pump(() => deleteTask is { IsCompleted: true }, TimeSpan.FromSeconds(60));
+                deleteTask!.GetAwaiter().GetResult();
+                Assert.False(vm.IsScanning, "Still busy after deleting");
+                Assert.Contains("gelöscht", vm.StatusText);
+
+                // The spaceman sweeps the deleted file off the map (two moments of the animation).
+                var overlay = Assert.IsType<Spaceman.Wpf.Controls.SpacemanOverlay>(window.FindName("SpacemanView"));
+                Assert.True(overlay.IsSweeping, "The spaceman did not start sweeping the deleted file away");
+                Pump(() => false, TimeSpan.FromMilliseconds(700));
+                Screenshot(window, Path.Combine(shots, "16-sweep-a.png"));
+                Pump(() => false, TimeSpan.FromMilliseconds(500));
+                Screenshot(window, Path.Combine(shots, "16-sweep-b.png"));
+                Pump(() => !overlay.IsSweeping, TimeSpan.FromSeconds(10));
+                Assert.False(overlay.IsSweeping, "The sweeping did not end");
+
+                Assert.False(File.Exists(readOnlyPath), "The read-only file was not deleted");
+                Assert.Equal(filesBefore - 1, vm.TreemapRoot!.FileCount);
+                Assert.Equal(sizeBefore - uniqueNode.Size, vm.TreemapRoot.Size);
+                Assert.NotNull(vm.LastDeletionLog);
+
+                var noteNode = vm.TreemapRoot.Children.Single(c => c.Name == "notes1.txt");
+                Task? recycleTask = null;
+                window.Dispatcher.BeginInvoke(() => recycleTask = vm.DeleteFilesAsync(new[] { noteNode }, toRecycleBin: true));
+                Pump(() => recycleTask is { IsCompleted: true }, TimeSpan.FromSeconds(60));
+                recycleTask!.GetAwaiter().GetResult();
+                Assert.False(File.Exists(Path.Combine(dupDir, "notes1.txt")), "The file is still there after moving it to the recycle bin");
+                Assert.Equal(filesBefore - 2, vm.TreemapRoot.FileCount);
             }
             finally
             {
@@ -269,6 +371,39 @@ public sealed class MainWindowSmokeTest
                     {
                     }
                 }
+            }
+
+            // --- Phase 5: fast scan via the master file table (the CI build runs with administrator rights) ---
+            if (vm.IsElevated)
+            {
+                var before = vm.CurrentResult;
+                vm.ReadOwners = false;
+                vm.UseMft = true;
+                vm.ScanPath = sample;
+                window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
+                Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => !vm.IsScanning && !ReferenceEquals(vm.CurrentResult, before), TimeSpan.FromSeconds(120));
+                Assert.False(vm.IsScanning, vm.StatusText);
+                Assert.Equal(Spaceman.Core.Scanning.ScanMode.Mft, vm.CurrentResult!.Mode);
+                Assert.Contains("MFT", vm.StatusText);
+                Assert.True(vm.TreemapRoot!.FileCount > 0);
+
+                // The fast scan cannot read owners: the normal scan runs and the status says why.
+                before = vm.CurrentResult;
+                vm.ReadOwners = true;
+                window.Dispatcher.BeginInvoke(() => vm.ScanCommand.Execute(null));
+                Pump(() => false, TimeSpan.FromMilliseconds(100));
+                Pump(() => !vm.IsScanning && !ReferenceEquals(vm.CurrentResult, before), TimeSpan.FromSeconds(120));
+                Assert.Equal(Spaceman.Core.Scanning.ScanMode.Standard, vm.CurrentResult!.Mode);
+                Assert.Contains("nicht möglich", vm.StatusText);
+                Assert.Equal(18, vm.TreemapRoot!.FileCount);
+
+                vm.ReadOwners = false;
+                vm.UseMft = false;
+            }
+            else
+            {
+                Assert.False(Environment.GetEnvironmentVariable("CI") == "true", "The CI build is expected to run with administrator rights.");
             }
 
             // --- a real UNC path (the CI workflow shares a local folder as \\localhost\spaceman-test) ---
@@ -425,10 +560,21 @@ public sealed class MainWindowSmokeTest
     private static void Screenshot(Window window, string path)
     {
         window.UpdateLayout();
+
+        // The title bar belongs to Windows, not to WPF: render the client area (the window's first visual child,
+        // which also carries the window background) so the picture has the right size and nothing is missing at the bottom.
+        Visual root = window;
         var width = (int)window.ActualWidth;
         var height = (int)window.ActualHeight;
+        if (VisualTreeHelper.GetChildrenCount(window) > 0 && VisualTreeHelper.GetChild(window, 0) is FrameworkElement client)
+        {
+            root = client;
+            width = (int)client.ActualWidth;
+            height = (int)client.ActualHeight;
+        }
+
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(window);
+        bitmap.Render(root);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = System.IO.File.Create(path);

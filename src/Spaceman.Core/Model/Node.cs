@@ -73,11 +73,28 @@ public sealed class Node
                 return Name;
             }
 
-            var parentPath = Parent.FullPath;
-            var last = parentPath.Length > 0 ? parentPath[^1] : '\0';
-            return last == '\\' || last == '/'
-                ? parentPath + Name
-                : parentPath + Path.DirectorySeparatorChar + Name;
+            // Built without recursion: very deep folder trees must not overflow the stack.
+            var names = new List<string>();
+            var node = this;
+            while (node.Parent is not null)
+            {
+                names.Add(node.Name);
+                node = node.Parent;
+            }
+
+            var builder = new System.Text.StringBuilder(node.Name, node.Name.Length + names.Sum(n => n.Length + 1));
+            for (var i = names.Count - 1; i >= 0; i--)
+            {
+                var last = builder.Length > 0 ? builder[^1] : '\0';
+                if (last != '\\' && last != '/')
+                {
+                    builder.Append(Path.DirectorySeparatorChar);
+                }
+
+                builder.Append(names[i]);
+            }
+
+            return builder.ToString();
         }
     }
 

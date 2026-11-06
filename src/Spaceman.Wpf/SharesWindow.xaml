@@ -5,6 +5,7 @@
         Title="{Binding [SharesTitle], Source={x:Static loc:Loc.Instance}}"
         Width="580" Height="460" MinWidth="420" MinHeight="320"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource SpaceBackgroundBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI" FontSize="13">
     <Grid Margin="16">
         <Grid.RowDefinitions>
@@ -31,13 +32,13 @@
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal" Margin="2">
                         <TextBlock Width="170" FontWeight="SemiBold" Text="{Binding Name}" />
-                        <TextBlock Foreground="Gray" Text="{Binding Remark}" />
+                        <TextBlock Foreground="{StaticResource MutedBrush}" Text="{Binding Remark}" />
                     </StackPanel>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock x:Name="StatusText" Grid.Row="3" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="Gray" />
+        <TextBlock x:Name="StatusText" Grid.Row="3" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button MinWidth="90" Padding="10,4" Click="Use_Click"

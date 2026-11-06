@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Spaceman.Wpf.ViewModels;
+using Spaceman.Wpf.Services;
 
 namespace Spaceman.Wpf;
 
@@ -13,9 +14,20 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DarkTitleBar.Apply(this);
         DataContext = _viewModel;
         TreemapView.NodeClicked += (_, node) => _viewModel.OnTreemapClicked(node);
         TreemapView.NodeActivated += (_, node) => _viewModel.OnTreemapActivated(node);
+
+        // Deleted files: the spaceman sweeps them off the map. Showing another folder ends the sweeping.
+        TreemapView.Swept += (_, e) => SpacemanView.Sweep(e);
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.TreemapRoot))
+            {
+                SpacemanView.CancelSweep();
+            }
+        };
 
         // Registered here (not as EventSetter in the XAML style): event handlers inside styles
         // break the generated XAML connector.
@@ -25,7 +37,10 @@ public partial class MainWindow : Window
         {
             grid.MouseDoubleClick += FileGrid_MouseDoubleClick;
             grid.PreviewMouseRightButtonDown += FileGrid_PreviewMouseRightButtonDown;
+            grid.PreviewKeyDown += FileGrid_PreviewKeyDown;
         }
+
+        FolderTree.PreviewKeyDown += FolderTree_PreviewKeyDown;
     }
 
     private static void TreeItem_Selected(object sender, RoutedEventArgs e)
@@ -52,7 +67,38 @@ public partial class MainWindow : Window
     {
         if (sender is DataGrid grid && FindAncestor<DataGridRow>(e.OriginalSource as DependencyObject) is { } row)
         {
-            grid.SelectedItem = row.Item;
+            if (!row.IsSelected)
+            {
+                grid.SelectedItem = row.Item; // inside a multi-selection the selection stays, so the menu acts on all of it
+            }
+        }
+    }
+
+    private static void FileGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete && sender is DataGrid grid)
+        {
+            DeleteWithKeyboard(grid.SelectedItems, e);
+        }
+    }
+
+    private static void FolderTree_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete && sender is TreeView tree)
+        {
+            DeleteWithKeyboard(tree.SelectedItem, e);
+        }
+    }
+
+    /// <summary>Del moves the selected files to the recycle bin, Shift+Del deletes them for good (both ask first).</summary>
+    private static void DeleteWithKeyboard(object? selection, KeyEventArgs e)
+    {
+        var permanent = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        var command = permanent ? NodeViewModel.DeletePermanentlyCommand : NodeViewModel.DeleteToRecycleCommand;
+        if (command.CanExecute(selection))
+        {
+            command.Execute(selection);
+            e.Handled = true;
         }
     }
 

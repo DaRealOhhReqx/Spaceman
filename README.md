@@ -13,7 +13,30 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 | **Netzwerk**: Wiederholung bei Verbindungsabbrüchen, Anmeldung mit anderen Zugangsdaten, Freigaben eines Servers auflisten | ✅ |
 | **Duplikate** finden (Größe → Anfang/Ende → Prüfsumme, Hard Links zählen nicht) und **bereinigen** | ✅ |
 | Scan speichern/laden (SQLite), CSV-Export des Baums und jeder Liste | ✅ |
-| Excel- und PDF-Export, MFT-Schnellmodus, Installer | geplant (Phase 5) |
+| **Bericht als Excel oder PDF** („Bericht (Excel/PDF)…“): Zusammenfassung, Treemap-Bild, Ordner, größte/alte Dateien, Dateitypen, Alter, Besitzer, Duplikate – mit dem Umfang und den Filtern der Auswertungs-Tabs | ✅ |
+| **Schnell-Scan (MFT)** für lokale NTFS-Laufwerke: liest die Dateitabelle direkt, in Sekunden statt Minuten | ✅ |
+| **Installer** (`Spaceman-Setup-….exe`): ohne Administratorrechte, Startmenü-Eintrag, optional Desktop-Symbol, Deinstallation über „Apps & Features“ | ✅ |
+| **Space-Design**: funkelnder Sternenhimmel mit Sternschnuppen, HUD-Panels, Astronaut mit Besen als Symbol | ✅ |
+| **Der Spaceman auf der Speicherkarte**: fegt gelöschte Dateien mit dem Besen weg, scannt mit Radar, weicht der Maus aus | ✅ |
+
+### Schnell-Scan (MFT)
+- Nur mit **Administratorrechten** („Als Administrator neu starten“), nur für **lokale NTFS-Laufwerke** und nicht zusammen mit „Besitzer erfassen“. Sonst läuft automatisch der normale Scan; die Statuszeile nennt den Grund.
+- Das Ergebnis ist derselbe Baum wie beim normalen Scan (der Build vergleicht beide auf einem echten NTFS-Laufwerk).
+- Bei einem ganzen Laufwerk sind auch Dateien enthalten, die der normale Scan nicht lesen darf (z. B. `System Volume Information`), die Summe kann daher größer sein.
+- Gelesen wird, was bereits auf dem Laufwerk steht: Änderungen von vor wenigen Sekunden können fehlen oder alte Größen zeigen.
+
+### Einzelne Dateien löschen
+- Rechtsklick auf eine Datei im Baum, in der Treemap oder in den Listen (größte/alte Dateien, Duplikate): **„In den Papierkorb verschieben…“** oder **„Endgültig löschen…“**. In den Listen lassen sich mit Strg/Umschalt mehrere Dateien markieren.
+- Tastatur in Baum und Listen: **Entf** = in den Papierkorb, **Umschalt+Entf** = endgültig löschen (beides mit Rückfrage).
+- Vorher kommt immer eine Rückfrage mit Pfad und Größe; Dateien in Systembereichen (Windows, Programme, ProgramData) bekommen eine zusätzliche Warnung.
+- Auf Netzlaufwerken gibt es keinen Papierkorb: dort geht nur „Endgültig löschen…“. Ordner werden nicht gelöscht.
+- Danach werden Baum, Größen, Listen und die Duplikat-Gruppen aktualisiert, und es wird ein Protokoll geschrieben (`%LocalAppData%\Spaceman\logs`).
+
+### Berichte
+- **Excel:** ein Blatt „Zusammenfassung“ (mit Treemap-Bild) und je ein Blatt pro Tabelle. Größen, Prozente und Daten sind echte Zahlen (sortier- und filterbar), die Kopfzeile ist fixiert, Anteile haben Balken.
+- **PDF:** Zusammenfassung, Treemap-Bild und die ersten 60 Zeilen jeder Tabelle; die vollständigen Listen stehen in der Excel-Datei.
+- Das Dateiformat wählst du im Speichern-Dialog über den Dateityp.
+- Bibliotheken: ClosedXML (MIT) für Excel, QuestPDF für PDF (Community-Lizenz: kostenlos für Einzelpersonen und kleine Firmen).
 
 ### Duplikate bereinigen – Sicherheit zuerst
 - Die Tabelle zeigt **immer die Vorschau**: pro Gruppe „Behalten“ / „Löschen“. Erst „Bereinigen…“ mit Bestätigung löscht etwas.
@@ -24,6 +47,20 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Über jede Bereinigung wird ein **Protokoll (CSV)** geschrieben: `%LocalAppData%\Spaceman\logs`.
 - Für manche Dateien sind Administratorrechte nötig: „Als Administrator neu starten“ in der Werkzeugleiste. (Dann sind verbundene Netzlaufwerke wie `Z:` nicht sichtbar, UNC-Pfade schon.)
 
+### Design
+- Weltraum-Thema: Sternenhimmel mit Nebel als Hintergrund, einige Sterne funkeln, ab und zu fliegt eine Sternschnuppe vorbei. Halbtransparente Panels im HUD-Stil (leuchtender Rand, Eckwinkel, Titel), Violett/Cyan als Leuchtfarben, dunkle Titelleiste (Windows 10/11).
+- Kopfzeile mit schwebendem Logo und leuchtendem „S P A C E M A N“-Schriftzug; Symbole auf den Schaltflächen.
+- Speicherkarte: Kacheln mit Kissen-Schattierung, die Kachel unter der Maus leuchtet, die gewählte hat einen Rahmen.
+- Das Symbol (`tools/make-icon.py` zeichnet es und schreibt `Spaceman.ico` und `Assets/Logo.png`): ein Astronaut, der mit einem Besen den Staub wegfegt.
+
+### Der Spaceman auf der Speicherkarte
+- Er schwebt in einer Ecke der Speicherkarte und fliegt in die andere Ecke, wenn die Maus ihm zu nahe kommt; ab und zu fegt er ein bisschen.
+- Beim Scannen fliegt er mit Radarwellen über die Karte, darunter steht der Fortschritt.
+- Werden Dateien gelöscht (einzeln oder per Duplikat-Bereinigung), fliegt er zu jeder gelöschten Kachel und fegt sie zu Staub weg; danach steht da, wie viel Platz frei wurde.
+- Klicks gehen durch ihn hindurch auf die Karte. Ist in Windows „Animationen anzeigen“ ausgeschaltet, bleibt er ruhig stehen und die Sterne funkeln nicht.
+- Bedienelemente (Schaltflächen, Listen, Tabellen, Menüs) kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Farbpalette; Farben und Panels stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
+- Der Build gibt einige Screenshots der Oberfläche als Text (Base64) ins Build-Protokoll aus, damit man das Aussehen auch ohne Artefakt-Download prüfen kann.
+
 ### Bekannte Einschränkungen
 - Es wird die logische Dateigröße gezählt, nicht die „Größe auf Datenträger“; Hardlinks werden beim Scan noch mehrfach gezählt (in der Duplikatsuche nicht).
 - Symlinks/Junctions werden nicht verfolgt, Cloud-Platzhalter (OneDrive, nicht heruntergeladen) zählen als 0 Byte.
@@ -33,7 +70,9 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 
 ## Programm herunterladen
 
-Jeder Push startet den Workflow **build** (GitHub → Actions). Dort unter *Artifacts* → `Spaceman-win-x64` die `Spaceman.exe` herunterladen (eigenständig, keine .NET-Installation nötig).
+Jeder Push startet den Workflow **build** (GitHub → Actions). Dort unter *Artifacts* herunterladen:
+- `Spaceman-Setup` – der **Installer** (`Spaceman-Setup-….exe`), oder
+- `Spaceman-win-x64` – die einzelne `Spaceman.exe` (eigenständig, keine .NET-Installation nötig).
 
 Der Workflow baut, führt alle Tests aus und startet dabei auch die echte Oberfläche (UI-Test mit Beispielordnern, einer lokalen SMB-Freigabe und echtem Löschen von Testdateien).
 

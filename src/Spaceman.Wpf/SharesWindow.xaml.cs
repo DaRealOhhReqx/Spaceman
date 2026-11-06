@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using Spaceman.Core.Network;
 using Spaceman.Wpf.Localization;
+using Spaceman.Wpf.Services;
 
 namespace Spaceman.Wpf;
 
@@ -16,6 +17,7 @@ public partial class SharesWindow : Window
     public SharesWindow(string server, string? userName, string? password)
     {
         InitializeComponent();
+        DarkTitleBar.Apply(this);
         _userName = userName;
         _password = password;
         ServerBox.Text = server;
