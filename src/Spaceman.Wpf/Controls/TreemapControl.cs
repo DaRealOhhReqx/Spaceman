@@ -82,9 +82,9 @@ public sealed class TreemapControl : FrameworkElement
         nameof(SweptNodes), typeof(IReadOnlyList<Node>), typeof(TreemapControl),
         new FrameworkPropertyMetadata(null));
 
-    private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x08, 0x0C, 0x24)));
-    private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(150, 4, 6, 20), 0.6);
-    private static readonly Pen SelectionPen = FrozenPen(Colors.White, 2);
+    private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x08, 0x0B, 0x18)));
+    private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(220, 0x08, 0x0B, 0x18), 1);
+    private static readonly Pen SelectionPen = FrozenPen(Color.FromRgb(0xC9, 0xCE, 0xFF), 2);
     private static readonly Pen HoverPen = FrozenPen(Color.FromArgb(235, 255, 255, 255), 1);
     private static readonly Brush HoverFill = Frozen(new SolidColorBrush(Color.FromArgb(34, 255, 255, 255)));
     private static readonly Brush LabelShadow = Frozen(new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)));
@@ -268,7 +268,7 @@ public sealed class TreemapControl : FrameworkElement
             var rect = new Rect(r.X, r.Y, r.Width, r.Height);
             if (r.IsLeaf)
             {
-                dc.DrawRectangle(BrushFor(r.Node, colorMode, ageBasis, nowUtc, ownerBrushes), BorderPen, rect);
+                dc.DrawRectangle(Soft(BrushFor(r.Node, colorMode, ageBasis, nowUtc, ownerBrushes)), BorderPen, rect);
                 if (labels < 400 && r.Width > 70 && r.Height > 16)
                 {
                     var text = new FormattedText(
@@ -417,6 +417,29 @@ public sealed class TreemapControl : FrameworkElement
         }
 
         return CategoryColors.For(category);
+    }
+
+    private static readonly Dictionary<Color, Brush> SoftCache = new();
+
+    /// <summary>A very light shade from top to bottom, so the tiles do not look like flat paper.</summary>
+    private static Brush Soft(Brush flat)
+    {
+        if (flat is not SolidColorBrush solid)
+        {
+            return flat;
+        }
+
+        var c = solid.Color;
+        if (!SoftCache.TryGetValue(c, out var brush))
+        {
+            var top = Color.FromRgb((byte)(c.R + (255 - c.R) * 0.07), (byte)(c.G + (255 - c.G) * 0.07), (byte)(c.B + (255 - c.B) * 0.07));
+            var bottom = Color.FromRgb((byte)(c.R * 0.88), (byte)(c.G * 0.88), (byte)(c.B * 0.88));
+            brush = new LinearGradientBrush(top, bottom, 90);
+            brush.Freeze();
+            SoftCache[c] = brush;
+        }
+
+        return brush;
     }
 
     private static Brush Frozen(Brush brush)

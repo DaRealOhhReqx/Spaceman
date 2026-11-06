@@ -98,14 +98,14 @@ public sealed class SpacemanOverlay : FrameworkElement
     private static readonly Geometry BroomBinding = FrozenGeometry(Polygon(
         BroomPoint(-0.5, -6.5), BroomPoint(-0.5, 6.5), BroomPoint(5, 6.5), BroomPoint(5, -6.5)));
 
-    private static readonly Brush DimBrush = Solid(Color.FromArgb(150, 0x05, 0x08, 0x16));
+    private static readonly Brush DimBrush = Solid(Color.FromArgb(150, 0x05, 0x07, 0x10));
     private static readonly Brush TitleBrush = Solid(Color.FromRgb(0xE8, 0xEC, 0xFF));
     private static readonly Brush HintBrush = Solid(Color.FromRgb(0x8F, 0x9C, 0xCB));
-    private static readonly Brush FreedBrush = Solid(Color.FromRgb(0x4D, 0xB8, 0x8A));
+    private static readonly Brush FreedBrush = Solid(Color.FromRgb(0x5B, 0xC8, 0xA0));
     private static readonly Brush TextShadow = Solid(Color.FromArgb(200, 0, 0, 0));
     private static readonly Brush DustBrush = Solid(Color.FromRgb(0xE8, 0xDC, 0xC0));
     private static readonly Brush SparkBrush = Solid(Color.FromRgb(0xF0, 0xF6, 0xFF));
-    private static readonly Pen GhostEdge = FrozenPen(Color.FromArgb(160, 0x6F, 0xA8, 0xE8), 1);
+    private static readonly Pen GhostEdge = FrozenPen(Color.FromArgb(170, 0x8E, 0x97, 0xFF), 1);
     private static readonly Typeface TitleFont = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
     private static readonly Typeface TextFont = new("Segoe UI");
     private static readonly Dictionary<Color, Brush> SolidCache = new();
@@ -901,7 +901,7 @@ public sealed class SpacemanOverlay : FrameworkElement
             var phase = (_time / 1.8 + k / 3.0) % 1.0;
             var radius = (30 + 170 * phase) * s;
             var alpha = (byte)(150 * (1 - phase));
-            var pen = new Pen(new SolidColorBrush(Color.FromArgb((byte)(alpha * 0.7), 0x6F, 0xA8, 0xE8)), 1.6);
+            var pen = new Pen(new SolidColorBrush(Color.FromArgb((byte)(alpha * 0.75), 0x8E, 0x97, 0xFF)), 1.6);
             dc.DrawEllipse(null, pen, center, radius, radius);
         }
     }

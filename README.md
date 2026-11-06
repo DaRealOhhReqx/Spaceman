@@ -16,7 +16,7 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 | **Bericht als Excel oder PDF** („Bericht (Excel/PDF)…“): Zusammenfassung, Treemap-Bild, Ordner, größte/alte Dateien, Dateitypen, Alter, Besitzer, Duplikate – mit dem Umfang und den Filtern der Auswertungs-Tabs | ✅ |
 | **Schnell-Scan (MFT)** für lokale NTFS-Laufwerke: liest die Dateitabelle direkt, in Sekunden statt Minuten | ✅ |
 | **Installer** (`Spaceman-Setup-….exe`): ohne Administratorrechte, Startmenü-Eintrag, optional Desktop-Symbol, Deinstallation über „Apps & Features“ | ✅ |
-| **Dunkles, sachliches Design** mit dezentem Sternenhimmel, Astronaut mit Besen als Symbol | ✅ |
+| **Klares Weltraum-Design**: Indigo-Schwarz mit Nebel und Planetenrand, Glas-Panels, eine Akzentfarbe, Astronaut mit Besen als Symbol | ✅ |
 | **Der Spaceman auf der Speicherkarte**: fegt gelöschte Dateien mit dem Besen weg, scannt mit Radar, weicht der Maus aus | ✅ |
 
 ### Schnell-Scan (MFT)
@@ -48,10 +48,12 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Für manche Dateien sind Administratorrechte nötig: „Als Administrator neu starten“ in der Werkzeugleiste. (Dann sind verbundene Netzlaufwerke wie `Z:` nicht sichtbar, UNC-Pfade schon.)
 
 ### Design
-- Sachlich dunkel: Graphit mit einem Hauch Blau, eine ruhige Akzentfarbe (Blau), flache Panels mit dünnem Rand, kleine graue Überschriften. Der Hintergrund ist ein sehr dezenter, unbewegter Sternenhimmel.
-- Speicherkarte: flache Kacheln in gedämpften Farben; die Kachel unter der Maus bekommt einen dünnen hellen Rand, die gewählte einen kräftigeren.
+- Klar und ruhig, aber kosmisch: Indigo-Schwarz mit zwei leichten Nebeln, feinen Sternen und dem dunklen Rand eines Planeten unten rechts; nichts davon bewegt sich.
+- Glas-Panels mit feinem Lichtrand und kleiner Überschrift mit Planeten-Punkt; eine Akzentfarbe (Indigo), eine dünne Polarlicht-Linie über der Kopfzeile.
+- Schaltflächen mit dezentem Umriss, nur die Hauptaktion (Scannen, Duplikate suchen, Bereinigen) ist ausgefüllt; die Werkzeugleiste ist in Gruppen geteilt.
+- Speicherkarte: Kacheln in harmonischen, gedämpften Farben mit ganz leichter Schattierung und klaren Fugen; die Kachel unter der Maus bekommt einen dünnen hellen Rand.
 - Das Symbol (`tools/make-icon.py` zeichnet es und schreibt `Spaceman.ico` und `Assets/Logo.png`): ein Astronaut, der mit einem Besen den Staub wegfegt.
-- Bedienelemente kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Palette; Farben und Panels stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
+- Bedienelemente kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Palette; Farben, Panels und Schaltflächen stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
 
 ### Der Spaceman auf der Speicherkarte
 - Er schwebt in einer Ecke der Speicherkarte und fliegt in die andere Ecke, wenn die Maus ihm zu nahe kommt; ab und zu fegt er ein bisschen.
