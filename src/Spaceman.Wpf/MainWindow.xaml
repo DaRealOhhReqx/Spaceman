@@ -120,7 +120,7 @@
         <ctl:StarField Grid.Row="0" Grid.RowSpan="5" IsHitTestVisible="False" />
 
         <!-- Header and toolbar -->
-        <Border Grid.Row="0" Margin="8,8,8,4" Padding="14,10,14,6" Style="{StaticResource SpacePanel}">
+        <Border Grid.Row="0" Margin="8,8,8,4" Padding="12,8,12,4" Style="{StaticResource SpacePanel}">
         <StackPanel>
         <DockPanel Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -131,40 +131,11 @@
                     <ComboBoxItem Content="English" />
                 </ComboBox>
             </StackPanel>
-            <Image DockPanel.Dock="Left" Width="52" Height="52" Margin="0,0,14,0"
-                   Source="Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality">
-                <Image.RenderTransform>
-                    <TranslateTransform x:Name="LogoFloat" />
-                </Image.RenderTransform>
-                <Image.Effect>
-                    <DropShadowEffect x:Name="LogoGlow" Color="#7C5CFF" BlurRadius="18" ShadowDepth="0" Opacity="0.9" />
-                </Image.Effect>
-                <Image.Triggers>
-                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                        <BeginStoryboard>
-                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                <DoubleAnimation Storyboard.TargetName="LogoFloat" Storyboard.TargetProperty="Y"
-                                                 From="2" To="-2" Duration="0:0:2.4">
-                                    <DoubleAnimation.EasingFunction>
-                                        <SineEase EasingMode="EaseInOut" />
-                                    </DoubleAnimation.EasingFunction>
-                                </DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="LogoGlow" Storyboard.TargetProperty="BlurRadius"
-                                                 From="12" To="26" Duration="0:0:2.4" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </EventTrigger>
-                </Image.Triggers>
-            </Image>
+            <Image DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,12,0"
+                   Source="Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality" />
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="S&#x2009;P&#x2009;A&#x2009;C&#x2009;E&#x2009;M&#x2009;A&#x2009;N"
-                           FontFamily="Segoe UI Black, Segoe UI" FontSize="27"
-                           Foreground="{StaticResource WordmarkBrush}">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="#35D0FF" BlurRadius="14" ShadowDepth="0" Opacity="0.55" />
-                    </TextBlock.Effect>
-                </TextBlock>
-                <TextBlock Margin="2,0,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                <TextBlock Text="Spaceman" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource WordmarkBrush}" />
+                <TextBlock FontSize="12" Foreground="{StaticResource MutedBrush}"
                            Text="{Binding [Tagline], Source={x:Static loc:Loc.Instance}}" />
             </StackPanel>
         </DockPanel>

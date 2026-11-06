@@ -23,11 +23,11 @@ public partial class SpaceMessageBox : Window
 
         var (glyph, color) = image switch
         {
-            MessageBoxImage.Error => ("✕", "FF7A85"),
-            MessageBoxImage.Warning => ("!", "FFB347"),
-            MessageBoxImage.Question => ("?", "A592FF"),
-            MessageBoxImage.Information => ("i", "35D0FF"),
-            _ => (string.Empty, "35D0FF"),
+            MessageBoxImage.Error => ("✕", "E5706B"),
+            MessageBoxImage.Warning => ("!", "D9A441"),
+            MessageBoxImage.Question => ("?", "8FA3C7"),
+            MessageBoxImage.Information => ("i", "6FA8E8"),
+            _ => (string.Empty, "6FA8E8"),
         };
         BadgeText.Text = glyph;
         Badge.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + color));

@@ -43,9 +43,9 @@ internal static class DarkTitleBar
             }
 
             // Windows 11 only: exact colors for caption, text and the thin window border.
-            var caption = Rgb(0x07, 0x0B, 0x22);
-            var text = Rgb(0xE8, 0xEC, 0xFF);
-            var border = Rgb(0x2E, 0x3A, 0x78);
+            var caption = Rgb(0x0B, 0x0F, 0x17);
+            var text = Rgb(0xE3, 0xE8, 0xF0);
+            var border = Rgb(0x24, 0x2D, 0x3C);
             DwmSetWindowAttribute(handle, CaptionColor, ref caption, sizeof(int));
             DwmSetWindowAttribute(handle, TextColor, ref text, sizeof(int));
             DwmSetWindowAttribute(handle, BorderColor, ref border, sizeof(int));

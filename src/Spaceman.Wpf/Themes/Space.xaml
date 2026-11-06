@@ -2,53 +2,41 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ctl="clr-namespace:Spaceman.Wpf.Controls">
 
-    <!-- The space look: deep navy, violet and cyan glow, a little sun orange. Controls get their dark base from
-         the control styles in App.xaml; everything the program draws itself uses these brushes. -->
+    <!-- Sober dark look: graphite with a hint of blue, one calm blue accent, flat panels with thin borders.
+         Controls get their dark base from the control styles in App.xaml; everything the program draws itself uses these brushes. -->
 
-    <SolidColorBrush x:Key="SpaceBackgroundBrush" Color="#050816" />
-    <SolidColorBrush x:Key="PanelBrush" Color="#D00B1131" />
-    <SolidColorBrush x:Key="PanelSolidBrush" Color="#0B1131" />
-    <SolidColorBrush x:Key="PanelBorderBrush" Color="#2E3A78" />
+    <SolidColorBrush x:Key="SpaceBackgroundBrush" Color="#0B0F17" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#E6121822" />
+    <SolidColorBrush x:Key="PanelSolidBrush" Color="#101620" />
+    <SolidColorBrush x:Key="PanelBorderBrush" Color="#242D3C" />
 
-    <SolidColorBrush x:Key="TextBrush" Color="#E8ECFF" />
-    <SolidColorBrush x:Key="MutedBrush" Color="#8F9CCB" />
+    <SolidColorBrush x:Key="TextBrush" Color="#E3E8F0" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#8A94A6" />
 
-    <SolidColorBrush x:Key="AccentBrush" Color="#7C5CFF" />
-    <SolidColorBrush x:Key="GlowBrush" Color="#35D0FF" />
-    <SolidColorBrush x:Key="SunBrush" Color="#FFB347" />
-    <SolidColorBrush x:Key="OkBrush" Color="#4ADE80" />
-    <SolidColorBrush x:Key="DangerBrush" Color="#FF7A85" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#4C8DFF" />
+    <SolidColorBrush x:Key="GlowBrush" Color="#7FA6E8" />
+    <SolidColorBrush x:Key="SunBrush" Color="#D9A441" />
+    <SolidColorBrush x:Key="OkBrush" Color="#4DB88A" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#E5706B" />
 
-    <SolidColorBrush x:Key="GridLineBrush" Color="#1D2659" />
-    <SolidColorBrush x:Key="RowAltBrush" Color="#1A2152" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#1E2634" />
+    <SolidColorBrush x:Key="RowAltBrush" Color="#182030" />
 
-    <LinearGradientBrush x:Key="WordmarkBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#FFFFFF" Offset="0" />
-        <GradientStop Color="#C3B5FF" Offset="0.5" />
-        <GradientStop Color="#35D0FF" Offset="1" />
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="WordmarkBrush" Color="#F2F5FA" />
+    <SolidColorBrush x:Key="BarBrush" Color="#4C8DFF" />
+    <SolidColorBrush x:Key="BarTrackBrush" Color="#1E2634" />
+    <SolidColorBrush x:Key="PanelEdgeBrush" Color="#242D3C" />
 
-    <LinearGradientBrush x:Key="BarBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#35D0FF" Offset="0" />
-        <GradientStop Color="#7C5CFF" Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="BarTrackBrush" Color="#1B2358" />
+    <ctl:LetterSpacingConverter x:Key="Spaced" />
 
-    <!-- Glassy panel: translucent navy with a thin blue-violet edge, the stars shine through -->
     <Style x:Key="SpacePanel" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource PanelBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="6" />
     </Style>
 
-    <!-- HUD panel: glassy panel with a glowing violet/cyan edge, corner brackets and a spaced title -->
-    <ctl:LetterSpacingConverter x:Key="Spaced" />
-    <LinearGradientBrush x:Key="PanelEdgeBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#997C5CFF" Offset="0" />
-        <GradientStop Color="#552E3A78" Offset="0.45" />
-        <GradientStop Color="#8835D0FF" Offset="1" />
-    </LinearGradientBrush>
+    <!-- Panel with a small title: flat, thin border, no decoration -->
     <Style x:Key="HudPanel" TargetType="HeaderedContentControl">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
@@ -56,37 +44,21 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="HeaderedContentControl">
-                    <Grid>
-                        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource PanelEdgeBrush}"
-                                BorderThickness="1" CornerRadius="10" />
-                        <Path HorizontalAlignment="Left" VerticalAlignment="Top" Margin="3" Opacity="0.9"
-                              Data="M 0,12 L 0,3 Q 0,0 3,0 L 12,0" Stroke="{StaticResource GlowBrush}" StrokeThickness="1.6" />
-                        <Path HorizontalAlignment="Right" VerticalAlignment="Top" Margin="3" Opacity="0.9"
-                              Data="M 0,0 L 9,0 Q 12,0 12,3 L 12,12" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.6" />
-                        <Path HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="3" Opacity="0.9"
-                              Data="M 0,0 L 0,9 Q 0,12 3,12 L 12,12" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.6" />
-                        <Path HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3" Opacity="0.9"
-                              Data="M 12,0 L 12,9 Q 12,12 9,12 L 0,12" Stroke="{StaticResource GlowBrush}" StrokeThickness="1.6" />
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
+                            BorderThickness="1" CornerRadius="6">
                         <DockPanel Margin="{TemplateBinding Padding}">
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,6">
-                                <Ellipse Width="6" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource GlowBrush}">
-                                    <Ellipse.Effect>
-                                        <DropShadowEffect Color="#35D0FF" BlurRadius="8" ShadowDepth="0" Opacity="0.9" />
-                                    </Ellipse.Effect>
-                                </Ellipse>
-                                <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="{StaticResource GlowBrush}"
-                                           Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Spaced}}" />
-                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Top" Margin="4,0,0,8" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       Text="{TemplateBinding Header}" />
                             <ContentPresenter />
                         </DockPanel>
-                    </Grid>
+                    </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
-    <!-- Share bar (folder tree and tables): rounded track, cyan-to-violet fill -->
+    <!-- Share bar (folder tree and tables): flat, rounded, one accent color -->
     <Style x:Key="ShareBar" TargetType="ProgressBar">
         <Setter Property="Foreground" Value="{StaticResource BarBrush}" />
         <Setter Property="Background" Value="{StaticResource BarTrackBrush}" />
@@ -95,8 +67,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track" CornerRadius="4" Background="{TemplateBinding Background}" />
-                        <Border x:Name="PART_Indicator" CornerRadius="4" HorizontalAlignment="Left"
+                        <Border x:Name="PART_Track" CornerRadius="2" Background="{TemplateBinding Background}" />
+                        <Border x:Name="PART_Indicator" CornerRadius="2" HorizontalAlignment="Left"
                                 Background="{TemplateBinding Foreground}" />
                     </Grid>
                 </ControlTemplate>
