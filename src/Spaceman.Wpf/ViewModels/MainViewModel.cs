@@ -107,6 +107,7 @@ public sealed class MainViewModel : ViewModelBase
         SharesCommand = new RelayCommand(_ => ShowShares(null), _ => !IsScanning);
         RestartAsAdminCommand = new RelayCommand(_ => RestartAsAdmin(), _ => !IsElevated && !IsScanning && !Duplicates.IsBusy);
         ExportReportCommand = new RelayCommand(async _ => await ExportReportAsync(), _ => TreemapRoot is not null && !IsScanning && !Duplicates.IsBusy);
+        LanguageCommand = new RelayCommand(parameter => LanguageIndex = parameter as string == "en" ? 1 : 0);
     }
 
     public ObservableCollection<string> Drives { get; }
@@ -128,6 +129,13 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand SharesCommand { get; }
     public ICommand RestartAsAdminCommand { get; }
     public ICommand ExportReportCommand { get; }
+
+    /// <summary>Settings menu: switch the language (parameter "de" or "en").</summary>
+    public ICommand LanguageCommand { get; }
+
+    public bool IsGerman => _languageIndex == 0;
+
+    public bool IsEnglish => _languageIndex == 1;
 
     public DuplicatesViewModel Duplicates { get; }
 
@@ -252,6 +260,8 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (Set(ref _languageIndex, value))
             {
+                Raise(nameof(IsGerman));
+                Raise(nameof(IsEnglish));
                 Loc.Instance.Language = value == 1 ? "en" : "de";
                 _settings.Language = Loc.Instance.Language;
                 _settings.Save();

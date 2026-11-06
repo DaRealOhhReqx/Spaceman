@@ -43,6 +43,18 @@ public partial class MainWindow : Window
         FolderTree.PreviewKeyDown += FolderTree_PreviewKeyDown;
     }
 
+    /// <summary>A menu button: a normal click opens its menu right below it.</summary>
+    private void DropDown_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { ContextMenu: { } menu } button)
+        {
+            menu.DataContext = button.DataContext;
+            menu.PlacementTarget = button;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+    }
+
     private static void TreeItem_Selected(object sender, RoutedEventArgs e)
     {
         if (e.OriginalSource is TreeViewItem item)

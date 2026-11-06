@@ -48,14 +48,16 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Für manche Dateien sind Administratorrechte nötig: „Als Administrator neu starten“ in der Werkzeugleiste. (Dann sind verbundene Netzlaufwerke wie `Z:` nicht sichtbar, UNC-Pfade schon.)
 
 ### Design
-- Klar und ruhig, aber kosmisch: Indigo-Schwarz mit zwei leichten Nebeln, feinen Sternen und dem dunklen Rand eines Planeten unten rechts; nichts davon bewegt sich.
-- Glas-Panels mit feinem Lichtrand und kleiner Überschrift mit Planeten-Punkt; eine Akzentfarbe (Indigo), eine dünne Polarlicht-Linie über der Kopfzeile.
-- Schaltflächen mit dezentem Umriss, nur die Hauptaktion (Scannen, Duplikate suchen, Bereinigen) ist ausgefüllt; die Werkzeugleiste ist in Gruppen geteilt.
-- Speicherkarte: Kacheln in harmonischen, gedämpften Farben mit ganz leichter Schattierung und klaren Fugen; die Kachel unter der Maus bekommt einen dünnen hellen Rand.
-- Das Symbol (`tools/make-icon.py` zeichnet es und schreibt `Spaceman.ico` und `Assets/Logo.png`): ein Astronaut, der mit einem Besen den Staub wegfegt.
+- Klar und ruhig, aber kosmisch: Indigo-Schwarz mit zwei leichten Nebeln, feinen Sternen, dem **Mond** oben rechts (scheint durch die Glas-Kopfzeile) und dem dunklen Rand eines Planeten unten rechts. Nur ein bisschen Mondstaub treibt langsam durchs Bild.
+- **Kopfzeile in einer Zeile** statt einer Wand aus Schaltflächen: Logo, Pfad, Durchsuchen, Netzwerk (Freigaben, Anmelden), **Scannen** mit Scan-Optionen (Besitzer erfassen, Schnell-Scan) und Abbrechen während des Scans; alles andere in zwei Menüs: **Datei** (Scan speichern/laden, CSV-Export, Bericht) und **Einstellungen** (Sprache, Als Administrator neu starten).
+- Glas-Panels mit feinem Lichtrand und kleiner Überschrift mit Planeten-Punkt; eine Akzentfarbe (Indigo); Schaltflächen mit dezentem Umriss, nur die Hauptaktion ist ausgefüllt.
+- Speicherkarte: Kacheln in harmonischen, gedämpften Farben mit ganz leichter Schattierung und klaren Fugen.
+- Das Symbol (`tools/make-icon.py` zeichnet es und schreibt `Spaceman.ico` und `Assets/Logo.png`): ein Astronaut, der mit einem Besen den Mondstaub wegfegt.
 - Bedienelemente kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Palette; Farben, Panels und Schaltflächen stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
 
 ### Der Spaceman auf der Speicherkarte
+- Gezeichnet mit weißem Helm, tiefblauem Visier (darin spiegelt sich der Mond), Antenne mit Indigo-Licht, weißen Handschuhen mit Indigo-Manschetten und Strohbesen.
+- Solange nichts gescannt ist, steht er auf der Mondoberfläche und fegt ein bisschen Mondstaub.
 - Er schwebt in einer Ecke der Speicherkarte und fliegt in die andere Ecke, wenn die Maus ihm zu nahe kommt; ab und zu fegt er ein bisschen.
 - Beim Scannen fliegt er mit dezenten Radarwellen über die Karte, darunter steht der Fortschritt.
 - Werden Dateien gelöscht (einzeln oder per Duplikat-Bereinigung), fliegt er zu jeder gelöschten Kachel und fegt sie zu Staub weg; danach steht da, wie viel Platz frei wurde.

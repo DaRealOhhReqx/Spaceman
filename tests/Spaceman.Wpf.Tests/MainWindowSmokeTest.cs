@@ -65,6 +65,17 @@ public sealed class MainWindowSmokeTest
             Pump(() => false, TimeSpan.FromMilliseconds(300));
             Screenshot(window, Path.Combine(shots, "1-start-de.png"));
 
+            // A bigger still picture of the background (moon) and the spaceman waiting on the moon.
+            var sky = new System.Windows.Controls.Grid { Width = 900, Height = 420 };
+            sky.Children.Add(new Spaceman.Wpf.Controls.StarField());
+            var waiting = new Spaceman.Wpf.Controls.SpacemanOverlay { Margin = new Thickness(80, 90, 320, 30) };
+            sky.Children.Add(waiting);
+            sky.Measure(new Size(900, 420));
+            sky.Arrange(new Rect(0, 0, 900, 420));
+            waiting.Settle();
+            sky.UpdateLayout();
+            SaveVisual(sky, 900, 420, Path.Combine(shots, "18-moon.png"));
+
             var vm = Assert.IsType<MainViewModel>(window.DataContext);
             vm.ScanPath = sample;
             vm.ReadOwners = true;
@@ -555,6 +566,16 @@ public sealed class MainWindowSmokeTest
             }),
             null);
         Dispatcher.PushFrame(frame);
+    }
+
+    private static void SaveVisual(Visual visual, int width, int height, string path)
+    {
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = System.IO.File.Create(path);
+        encoder.Save(stream);
     }
 
     private static void Screenshot(Window window, string path)
