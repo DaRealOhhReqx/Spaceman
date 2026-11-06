@@ -463,7 +463,7 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
                     <TextBlock Style="{StaticResource FilterLabel}" Margin="0,0,6,0"
                            Text="{Binding [OwnerFilter], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBox Width="190" ItemsSource="{Binding Analysis.OwnerChoices}"
+                    <ComboBox x:Name="OwnerFilterBox" Width="190" ItemsSource="{Binding Analysis.OwnerChoices}"
                               SelectedIndex="{Binding Analysis.OwnerFilterIndex}" />
                 </StackPanel>
 

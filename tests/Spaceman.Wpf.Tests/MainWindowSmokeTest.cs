@@ -222,7 +222,14 @@ public sealed class MainWindowSmokeTest
             Pump(() => !analysis.IsBusy, TimeSpan.FromSeconds(30));
             Screenshot(window, Path.Combine(shots, "7-english.png"));
 
+            // The owner filter must still show its entry after the list was translated (it used to stay empty).
+            var ownerBox = Assert.IsType<System.Windows.Controls.ComboBox>(window.FindName("OwnerFilterBox"));
+            Assert.Equal(0, ownerBox.SelectedIndex);
+            Assert.Equal("All owners", ownerBox.SelectedItem as string);
+
             vm.LanguageIndex = 0;
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Assert.Equal("Alle Besitzer", ownerBox.SelectedItem as string);
 
             // --- Phase 4: find duplicates, preview, clean up ---
             var dupDir = CreateDuplicateSample();

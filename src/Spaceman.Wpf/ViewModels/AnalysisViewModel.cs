@@ -328,14 +328,15 @@ public sealed class AnalysisViewModel : ViewModelBase
 
         _ownerChoiceIds = ids;
         OwnerChoices = texts; // the combo box resets its selection while the list is replaced ...
-        _ownerFilterIndex = Math.Max(0, ids.IndexOf(previous));
-        Raise(nameof(OwnerFilterIndex)); // ... so the selection is pushed back afterwards
+        var wanted = Math.Max(0, ids.IndexOf(previous));
 
-        // The combo box may clear its selection only after it has taken the new list (seen when switching the
-        // language: the filter then looked empty). Push the selection once more when that is done.
-        System.Windows.Application.Current?.Dispatcher.BeginInvoke(
-            System.Windows.Threading.DispatcherPriority.Background,
-            new Action(() => Raise(nameof(OwnerFilterIndex))));
+        // A replaced list leaves the combo box with a stale index: its SelectedIndex still says "0" while nothing is
+        // selected, and setting 0 again changes nothing, so the box stayed empty (seen after switching the language).
+        // First hand it -1 (a real change), then the wanted index (a real change again, which selects the item).
+        _ownerFilterIndex = -1;
+        Raise(nameof(OwnerFilterIndex));
+        _ownerFilterIndex = wanted;
+        Raise(nameof(OwnerFilterIndex));
     }
 
     private bool Change(ref int field, int value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
