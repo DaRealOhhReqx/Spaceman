@@ -41,6 +41,7 @@ public sealed class StarField : FrameworkElement
     private readonly DrawingVisual _motion = new();
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private readonly Random _random = new(11);
+    private bool _broken; // decoration: after an error the sky just stops moving
     private double _lastFrame;
     private double _nextShootingStar = 4;
     private double _shootingStart = -1;
@@ -79,31 +80,40 @@ public sealed class StarField : FrameworkElement
     private void OnFrame(object? sender, EventArgs e)
     {
         var now = _clock.Elapsed.TotalSeconds;
-        if (now - _lastFrame < 1.0 / 24 || !IsVisible)
+        if (_broken || now - _lastFrame < 1.0 / 24 || !IsVisible
+            || Application.Current?.MainWindow is { WindowState: WindowState.Minimized })
         {
-            return; // 24 frames per second are plenty for twinkling
+            return; // 24 frames per second are plenty for twinkling; nothing while the window is minimized
         }
 
         _lastFrame = now;
-        double width = ActualWidth;
-        double height = ActualHeight;
-        using var dc = _motion.RenderOpen();
-        if (width < 1 || height < 1 || !SystemParameters.ClientAreaAnimation)
+        try
         {
-            return;
-        }
+            double width = ActualWidth;
+            double height = ActualHeight;
+            using var dc = _motion.RenderOpen();
+            if (width < 1 || height < 1 || !SystemParameters.ClientAreaAnimation)
+            {
+                return;
+            }
 
-        foreach (var star in Twinklers)
+            foreach (var star in Twinklers)
+            {
+                // Each star breathes at its own pace: X doubles as phase, Radius as speed.
+                var glow = 0.5 + 0.5 * Math.Sin(now * (0.6 + star.Radius) + star.X * 40);
+                var size = 0.6 + 1.6 * glow * glow;
+                dc.PushOpacity(0.15 + 0.85 * glow);
+                dc.DrawEllipse(StarBrushes[star.Brush], null, new Point(star.X * width, star.Y * height), size, size);
+                dc.Pop();
+            }
+
+            DrawShootingStar(dc, now, width, height);
+        }
+        catch (Exception)
         {
-            // Each star breathes at its own pace: X doubles as phase, Radius as speed.
-            var glow = 0.5 + 0.5 * Math.Sin(now * (0.6 + star.Radius) + star.X * 40);
-            var size = 0.6 + 1.6 * glow * glow;
-            dc.PushOpacity(0.15 + 0.85 * glow);
-            dc.DrawEllipse(StarBrushes[star.Brush], null, new Point(star.X * width, star.Y * height), size, size);
-            dc.Pop();
+            _broken = true;
+            Subscribe(false);
         }
-
-        DrawShootingStar(dc, now, width, height);
     }
 
     private void DrawShootingStar(DrawingContext dc, double now, double width, double height)

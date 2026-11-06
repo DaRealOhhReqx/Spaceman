@@ -116,6 +116,7 @@ public sealed class SpacemanOverlay : FrameworkElement
     private readonly List<SweepGhost> _queue = new();
     private readonly List<SweepGhost> _rest = new();
 
+    private bool _broken; // an error in the animation switches it off for good: it is decoration, it must never crash anything
     private double _lastTick;
     private double _time;
     private double _sinceRender;
@@ -209,6 +210,23 @@ public sealed class SpacemanOverlay : FrameworkElement
     /// <summary>Deleted files: fly to each one and sweep it off the map, then show how much space was freed.</summary>
     public void Sweep(SweepEventArgs e)
     {
+        if (_broken)
+        {
+            return;
+        }
+
+        try
+        {
+            StartSweep(e);
+        }
+        catch (Exception)
+        {
+            Disable();
+        }
+    }
+
+    private void StartSweep(SweepEventArgs e)
+    {
         _queue.Clear();
         _rest.Clear();
         _current = null;
@@ -278,24 +296,52 @@ public sealed class SpacemanOverlay : FrameworkElement
 
     private void OnFrame(object? sender, EventArgs e)
     {
-        var now = _clock.Elapsed.TotalSeconds;
-        var dt = Math.Clamp(now - _lastTick, 0, 0.05);
-        _lastTick = now;
-        if (!IsVisible || ActualWidth < 40 || ActualHeight < 40)
+        if (_broken)
         {
             return;
         }
 
-        Update(dt);
+        var now = _clock.Elapsed.TotalSeconds;
+        var dt = Math.Clamp(now - _lastTick, 0, 0.05);
+        _lastTick = now;
 
-        // Busy moments get every frame, the quiet floating 30 frames per second.
-        var busy = _stage != Stage.None || _flying || _particles.Count > 0 || _freedAge >= 0 || IsScanning;
-        _sinceRender += dt;
-        if (busy || _sinceRender >= 1.0 / 30)
+        // Nothing to animate (and no power to waste) while the window is minimized or the map is not on screen.
+        if (!IsVisible || ActualWidth < 40 || ActualHeight < 40
+            || Application.Current?.MainWindow is { WindowState: WindowState.Minimized })
         {
-            _sinceRender = 0;
-            InvalidateVisual();
+            return;
         }
+
+        try
+        {
+            Update(dt);
+
+            // Busy moments get every frame, the quiet floating 30 frames per second.
+            var busy = _stage != Stage.None || _flying || _particles.Count > 0 || _freedAge >= 0 || IsScanning;
+            _sinceRender += dt;
+            if (busy || _sinceRender >= 1.0 / 30)
+            {
+                _sinceRender = 0;
+                InvalidateVisual();
+            }
+        }
+        catch (Exception)
+        {
+            Disable();
+        }
+    }
+
+    /// <summary>Switches the animation off after an error: the map stays usable, the spaceman just disappears.</summary>
+    private void Disable()
+    {
+        _broken = true;
+        Subscribe(false);
+        _stage = Stage.None;
+        _flying = false;
+        _queue.Clear();
+        _rest.Clear();
+        _particles.Clear();
+        InvalidateVisual();
     }
 
     private void Update(double dt)
@@ -721,6 +767,23 @@ public sealed class SpacemanOverlay : FrameworkElement
     // ------------------------------------------------------------------ drawing
 
     protected override void OnRender(DrawingContext dc)
+    {
+        if (_broken)
+        {
+            return;
+        }
+
+        try
+        {
+            Render(dc);
+        }
+        catch (Exception)
+        {
+            _broken = true; // OnFrame stops on its next call; throwing from here would end in a crash dialog
+        }
+    }
+
+    private void Render(DrawingContext dc)
     {
         var w = ActualWidth;
         var h = ActualHeight;
