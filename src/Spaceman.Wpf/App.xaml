@@ -1,0 +1,40 @@
+<Application x:Class="Spaceman.Wpf.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.modernwpf.com/2019">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Dark control styles with a navy/violet palette instead of neutral grey -->
+                <ui:ThemeResources RequestedTheme="Dark" AccentColor="#7C5CFF">
+                    <ui:ThemeResources.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Dark">
+                            <ResourceDictionary.MergedDictionaries>
+                                <ui:ColorPaletteResources
+                                    TargetTheme="Dark"
+                                    AltHigh="#0A0F2E"
+                                    AltMediumHigh="#CC0A0F2E"
+                                    AltMedium="#990A0F2E"
+                                    AltMediumLow="#660A0F2E"
+                                    AltLow="#330A0F2E"
+                                    BaseHigh="#E8ECFF"
+                                    BaseMediumHigh="#CCE8ECFF"
+                                    BaseMedium="#99E8ECFF"
+                                    BaseMediumLow="#66E8ECFF"
+                                    BaseLow="#33AEB9FF"
+                                    ChromeLow="#0F1438"
+                                    ChromeMediumLow="#171D4D"
+                                    ChromeMedium="#121842"
+                                    ChromeHigh="#6E78AB"
+                                    ListLow="#1AB7C3FF"
+                                    ListMedium="#33B7C3FF" />
+                            </ResourceDictionary.MergedDictionaries>
+                        </ResourceDictionary>
+                    </ui:ThemeResources.ThemeDictionaries>
+                </ui:ThemeResources>
+                <ui:XamlControlsResources />
+                <ResourceDictionary Source="Themes/Space.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
