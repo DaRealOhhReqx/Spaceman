@@ -881,7 +881,7 @@ public sealed class SpacemanOverlay : FrameworkElement
         }
         else if (!HasMap && _stage == Stage.None)
         {
-            var above = Math.Max(22, EmptyPosition().Y - 70 * figureScale);
+            var above = Math.Max(22, EmptyPosition().Y - 88 * figureScale); // above the antenna
             DrawCenteredText(dc, Loc.T("MapEmptyTitle"), TitleFont, 17, TitleBrush, new Point(w / 2, above - 14), dpi);
             DrawCenteredText(dc, Loc.T("MapEmptyHint"), TextFont, 12.5, HintBrush, new Point(w / 2, above + 8), dpi);
         }
