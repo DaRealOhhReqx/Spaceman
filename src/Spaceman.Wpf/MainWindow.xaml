@@ -126,7 +126,34 @@
         <Border Grid.Row="0" Margin="8,8,8,4" Padding="14,8,10,8" Style="{StaticResource SpacePanel}"
                 Background="{StaticResource HeaderPanelBrush}">
         <Grid>
-            <Rectangle Height="1" VerticalAlignment="Top" Margin="40,-9,40,0" Fill="{StaticResource AuroraBrush}" />
+            <Rectangle x:Name="Aurora" Height="2" VerticalAlignment="Top" Margin="30,-9,30,0" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0" SpreadMethod="Reflect">
+                        <LinearGradientBrush.RelativeTransform>
+                            <TranslateTransform X="0" />
+                        </LinearGradientBrush.RelativeTransform>
+                        <GradientStop Color="#008A7CFF" Offset="0" />
+                        <GradientStop Color="#FF8A7CFF" Offset="0.3" />
+                        <GradientStop Color="#FF4CD8F0" Offset="0.55" />
+                        <GradientStop Color="#FFD46BF0" Offset="0.8" />
+                        <GradientStop Color="#00D46BF0" Offset="1" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+                <Rectangle.Effect>
+                    <DropShadowEffect Color="#4CD8F0" BlurRadius="10" ShadowDepth="0" Opacity="0.9" />
+                </Rectangle.Effect>
+                <Rectangle.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Aurora" RepeatBehavior="Forever"
+                                                 Storyboard.TargetProperty="(Rectangle.Fill).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)"
+                                                 From="0" To="2" Duration="0:0:9" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </Rectangle.Triggers>
+            </Rectangle>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -135,9 +162,83 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
-                    <Image Width="36" Height="36" Margin="0,0,10,0" Source="Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Grid Width="54" Height="44" Margin="0,0,10,0">
+                        <Ellipse Width="54" Height="18" Stroke="#888A7CFF" StrokeThickness="1" IsHitTestVisible="False">
+                            <Ellipse.RenderTransform>
+                                <RotateTransform Angle="-18" CenterX="27" CenterY="9" />
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Image x:Name="Logo" Width="38" Height="38" Source="Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality">
+                            <Image.RenderTransform>
+                                <TranslateTransform Y="0" />
+                            </Image.RenderTransform>
+                            <Image.Effect>
+                                <DropShadowEffect Color="#8A7CFF" BlurRadius="16" ShadowDepth="0" Opacity="0.9" />
+                            </Image.Effect>
+                        </Image>
+                        <Canvas Width="54" Height="18" IsHitTestVisible="False">
+                            <Canvas.RenderTransform>
+                                <RotateTransform Angle="-18" CenterX="27" CenterY="9" />
+                            </Canvas.RenderTransform>
+                            <Ellipse x:Name="OrbitMoon" Width="6" Height="6" Fill="#4CD8F0">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect Color="#4CD8F0" BlurRadius="8" ShadowDepth="0" Opacity="1" />
+                                </Ellipse.Effect>
+                            </Ellipse>
+                        </Canvas>
+                        <Grid.Triggers>
+                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimationUsingPath Storyboard.TargetName="OrbitMoon" Storyboard.TargetProperty="(Canvas.Left)"
+                                                                  Source="X" Duration="0:0:5" RepeatBehavior="Forever">
+                                            <DoubleAnimationUsingPath.PathGeometry>
+                                                <PathGeometry Figures="M -3,6 A 27,9 0 1 0 51,6 A 27,9 0 1 0 -3,6" />
+                                            </DoubleAnimationUsingPath.PathGeometry>
+                                        </DoubleAnimationUsingPath>
+                                        <DoubleAnimationUsingPath Storyboard.TargetName="OrbitMoon" Storyboard.TargetProperty="(Canvas.Top)"
+                                                                  Source="Y" Duration="0:0:5" RepeatBehavior="Forever">
+                                            <DoubleAnimationUsingPath.PathGeometry>
+                                                <PathGeometry Figures="M -3,6 A 27,9 0 1 0 51,6 A 27,9 0 1 0 -3,6" />
+                                            </DoubleAnimationUsingPath.PathGeometry>
+                                        </DoubleAnimationUsingPath>
+                                        <DoubleAnimation Storyboard.TargetName="Logo" RepeatBehavior="Forever" AutoReverse="True"
+                                                         Storyboard.TargetProperty="(Image.RenderTransform).(TranslateTransform.Y)"
+                                                         From="1.5" To="-1.5" Duration="0:0:2.2" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Grid.Triggers>
+                    </Grid>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Spaceman" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource WordmarkBrush}" />
+                        <TextBlock x:Name="Wordmark" Text="S&#x2009;P&#x2009;A&#x2009;C&#x2009;E&#x2009;M&#x2009;A&#x2009;N"
+                                   FontFamily="Segoe UI Black, Segoe UI" FontSize="20">
+                            <TextBlock.Foreground>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0" SpreadMethod="Reflect">
+                                    <LinearGradientBrush.RelativeTransform>
+                                        <TranslateTransform X="0" />
+                                    </LinearGradientBrush.RelativeTransform>
+                                    <GradientStop Color="#FFFFFF" Offset="0" />
+                                    <GradientStop Color="#C9C2FF" Offset="0.35" />
+                                    <GradientStop Color="#4CD8F0" Offset="0.7" />
+                                    <GradientStop Color="#FFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </TextBlock.Foreground>
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#8A7CFF" BlurRadius="14" ShadowDepth="0" Opacity="0.8" />
+                            </TextBlock.Effect>
+                            <TextBlock.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Wordmark" RepeatBehavior="Forever"
+                                                             Storyboard.TargetProperty="(TextBlock.Foreground).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)"
+                                                             From="0" To="2" Duration="0:0:6" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </TextBlock.Triggers>
+                        </TextBlock>
                         <TextBlock FontSize="11.5" Foreground="{StaticResource MutedBrush}" Text="{Binding [Tagline], Source={x:Static loc:Loc.Instance}}" />
                     </StackPanel>
                 </StackPanel>

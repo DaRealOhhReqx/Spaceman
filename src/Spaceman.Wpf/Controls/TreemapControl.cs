@@ -84,8 +84,10 @@ public sealed class TreemapControl : FrameworkElement
 
     private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x08, 0x0B, 0x18)));
     private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(220, 0x08, 0x0B, 0x18), 1);
-    private static readonly Pen SelectionPen = FrozenPen(Color.FromRgb(0xC9, 0xCE, 0xFF), 2);
-    private static readonly Pen HoverPen = FrozenPen(Color.FromArgb(235, 255, 255, 255), 1);
+    private static readonly Pen SelectionPen = FrozenPen(Colors.White, 2);
+    private static readonly Pen SelectionGlowPen = FrozenPen(Color.FromArgb(170, 0xD4, 0x6B, 0xF0), 6);
+    private static readonly Pen HoverPen = FrozenPen(Color.FromArgb(240, 0x4C, 0xD8, 0xF0), 1.6);
+    private static readonly Pen HoverGlowPen = FrozenPen(Color.FromArgb(90, 0x4C, 0xD8, 0xF0), 6);
     private static readonly Brush HoverFill = Frozen(new SolidColorBrush(Color.FromArgb(34, 255, 255, 255)));
     private static readonly Brush LabelShadow = Frozen(new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)));
     private static readonly Typeface LabelFont = new("Segoe UI");
@@ -311,12 +313,14 @@ public sealed class TreemapControl : FrameworkElement
         if (HoveredNode is { } hovered && map.TryGetValue(hovered, out var h) && h.Width >= 3 && h.Height >= 3)
         {
             var rect = new Rect(h.X + 1, h.Y + 1, Math.Max(0, h.Width - 2), Math.Max(0, h.Height - 2));
-            dc.DrawRectangle(HoverFill, HoverPen, rect);
+            dc.DrawRectangle(HoverFill, HoverGlowPen, rect);
+            dc.DrawRectangle(null, HoverPen, rect);
         }
 
         if (SelectedNode is { } selected && map.TryGetValue(selected, out var s))
         {
             var rect = new Rect(s.X + 1, s.Y + 1, Math.Max(0, s.Width - 2), Math.Max(0, s.Height - 2));
+            dc.DrawRectangle(null, SelectionGlowPen, rect);
             dc.DrawRectangle(null, SelectionPen, rect);
         }
     }
@@ -421,7 +425,7 @@ public sealed class TreemapControl : FrameworkElement
 
     private static readonly Dictionary<Color, Brush> SoftCache = new();
 
-    /// <summary>A very light shade from top to bottom, so the tiles do not look like flat paper.</summary>
+    /// <summary>A cushion look for a tile: lighter at the top left, darker at the bottom right.</summary>
     private static Brush Soft(Brush flat)
     {
         if (flat is not SolidColorBrush solid)
@@ -432,15 +436,29 @@ public sealed class TreemapControl : FrameworkElement
         var c = solid.Color;
         if (!SoftCache.TryGetValue(c, out var brush))
         {
-            var top = Color.FromRgb((byte)(c.R + (255 - c.R) * 0.07), (byte)(c.G + (255 - c.G) * 0.07), (byte)(c.B + (255 - c.B) * 0.07));
-            var bottom = Color.FromRgb((byte)(c.R * 0.88), (byte)(c.G * 0.88), (byte)(c.B * 0.88));
-            brush = new LinearGradientBrush(top, bottom, 90);
+            brush = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(1, 1),
+                GradientStops =
+                {
+                    new GradientStop(Mix(c, Colors.White, 0.32), 0),
+                    new GradientStop(c, 0.45),
+                    new GradientStop(Mix(c, Colors.Black, 0.35), 1),
+                },
+            };
             brush.Freeze();
             SoftCache[c] = brush;
         }
 
         return brush;
     }
+
+    private static Color Mix(Color a, Color b, double t) => Color.FromArgb(
+        a.A,
+        (byte)(a.R + (b.R - a.R) * t),
+        (byte)(a.G + (b.G - a.G) * t),
+        (byte)(a.B + (b.B - a.B) * t));
 
     private static Brush Frozen(Brush brush)
     {

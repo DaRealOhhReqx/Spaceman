@@ -6,7 +6,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <!-- Dark control styles in indigo-black -->
-                <ui:ThemeResources RequestedTheme="Dark" AccentColor="#7C86FF">
+                <ui:ThemeResources RequestedTheme="Dark" AccentColor="#8A7CFF">
                     <ui:ThemeResources.ThemeDictionaries>
                         <ResourceDictionary x:Key="Dark">
                             <ResourceDictionary.MergedDictionaries>

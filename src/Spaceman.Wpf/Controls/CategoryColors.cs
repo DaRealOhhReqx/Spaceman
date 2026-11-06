@@ -6,40 +6,40 @@ namespace Spaceman.Wpf.Controls;
 
 public static class CategoryColors
 {
-    public static readonly Brush Folder = Frozen("#262C4A");
-    public static readonly Brush Container = Frozen("#11152A");
+    public static readonly Brush Folder = Frozen("#2D3366");
+    public static readonly Brush Container = Frozen("#10142E");
 
     private static readonly Dictionary<FileCategory, Brush> Brushes = new()
     {
-        [FileCategory.Images] = Frozen("#4FA88F"),
-        [FileCategory.Video] = Frozen("#C2607A"),
-        [FileCategory.Audio] = Frozen("#8B7BE0"),
-        [FileCategory.Archives] = Frozen("#D29A4E"),
-        [FileCategory.Documents] = Frozen("#5B8DEB"),
-        [FileCategory.Code] = Frozen("#4AB3C9"),
-        [FileCategory.Programs] = Frozen("#B26BC9"),
-        [FileCategory.Other] = Frozen("#687089"),
+        [FileCategory.Images] = Frozen("#2FC79A"),
+        [FileCategory.Video] = Frozen("#F0507A"),
+        [FileCategory.Audio] = Frozen("#9B7BFF"),
+        [FileCategory.Archives] = Frozen("#FFAA3C"),
+        [FileCategory.Documents] = Frozen("#4C8DFF"),
+        [FileCategory.Code] = Frozen("#2EC8F0"),
+        [FileCategory.Programs] = Frozen("#E05CD0"),
+        [FileCategory.Other] = Frozen("#6E78A8"),
     };
 
     private static readonly Dictionary<AgeBucket, Brush> AgeBrushes = new()
     {
-        [AgeBucket.Under1Month] = Frozen("#4FA88F"),
-        [AgeBucket.Under6Months] = Frozen("#86B868"),
-        [AgeBucket.Under1Year] = Frozen("#D9B45A"),
-        [AgeBucket.Years1To3] = Frozen("#D88A4E"),
-        [AgeBucket.Over3Years] = Frozen("#C2607A"),
-        [AgeBucket.Unknown] = Frozen("#687089"),
+        [AgeBucket.Under1Month] = Frozen("#2FC79A"),
+        [AgeBucket.Under6Months] = Frozen("#8BD45A"),
+        [AgeBucket.Under1Year] = Frozen("#FFD24C"),
+        [AgeBucket.Years1To3] = Frozen("#FF8A3C"),
+        [AgeBucket.Over3Years] = Frozen("#F0507A"),
+        [AgeBucket.Unknown] = Frozen("#6E78A8"),
     };
 
     /// <summary>Colors for the largest owners (distinct hues, dark enough for white labels).</summary>
     public static readonly IReadOnlyList<Brush> OwnerPalette = new[]
     {
-        Frozen("#5B8DEB"), Frozen("#D88A4E"), Frozen("#4FA88F"), Frozen("#C2607A"),
-        Frozen("#8B7BE0"), Frozen("#4AB3C9"), Frozen("#C9A85A"), Frozen("#B26BC9"),
+        Frozen("#4C8DFF"), Frozen("#FF8A3C"), Frozen("#2FC79A"), Frozen("#F0507A"),
+        Frozen("#9B7BFF"), Frozen("#2EC8F0"), Frozen("#E8C24C"), Frozen("#E05CD0"),
     };
 
     /// <summary>Everyone who did not get a color of their own, and files with an unknown owner.</summary>
-    public static readonly Brush OwnerOther = Frozen("#687089");
+    public static readonly Brush OwnerOther = Frozen("#6E78A8");
 
     public static Brush For(FileCategory category) => Brushes[category];
 

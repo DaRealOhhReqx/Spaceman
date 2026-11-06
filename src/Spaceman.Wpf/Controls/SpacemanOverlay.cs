@@ -123,6 +123,7 @@ public sealed class SpacemanOverlay : FrameworkElement
     private static readonly Brush FreedBrush = Solid(Color.FromRgb(0x5B, 0xC8, 0xA0));
     private static readonly Brush TextShadow = Solid(Color.FromArgb(200, 0, 0, 0));
     private static readonly Brush DustBrush = Solid(Color.FromRgb(0xD6, 0xD3, 0xCC));
+    private static readonly Brush TrailBrush = Solid(Color.FromRgb(0x4C, 0xD8, 0xF0));
     private static readonly Brush SparkBrush = Solid(Color.FromRgb(0xF0, 0xF6, 0xFF));
     private static readonly Pen GhostEdge = FrozenPen(Color.FromArgb(170, 0x8E, 0x97, 0xFF), 1);
     private static readonly Typeface TitleFont = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
@@ -407,6 +408,11 @@ public sealed class SpacemanOverlay : FrameworkElement
 
             _tilt = 9 * dir * Math.Sin(Math.PI * t);
             _flame = 1;
+            if (!ReducedMotion && _random.NextDouble() < dt * 45)
+            {
+                SpawnTrail(FigureMatrix(s).Transform(new Point(17, 20)), s);
+            }
+
             if (t >= 1)
             {
                 _flying = false;
@@ -657,6 +663,13 @@ public sealed class SpacemanOverlay : FrameworkElement
             Math.Clamp(at.X, 90, Math.Max(90, ActualWidth - 90)),
             Math.Clamp(at.Y - 70 * s, 30, Math.Max(30, ActualHeight - 30)));
         _freedAge = 0;
+        if (!ReducedMotion)
+        {
+            for (var i = 0; i < 26; i++)
+            {
+                SpawnBurst(_freedAt, _random.NextDouble() < 0.5 ? SparkBrush : TrailBrush, s);
+            }
+        }
     }
 
     private void FlyTo(Point target, double seconds)
@@ -770,6 +783,25 @@ public sealed class SpacemanOverlay : FrameworkElement
             Life = 0.45 + _random.NextDouble() * 0.7,
             Size = (1.8 + _random.NextDouble() * 3.4) * s,
             Brush = brush,
+        });
+    }
+
+    private void SpawnTrail(Point at, double s)
+    {
+        if (_particles.Count > 400)
+        {
+            return;
+        }
+
+        _particles.Add(new Particle
+        {
+            X = at.X + (_random.NextDouble() - 0.5) * 4 * s,
+            Y = at.Y,
+            VX = (_random.NextDouble() - 0.5) * 30 * s,
+            VY = (40 + _random.NextDouble() * 60) * s,
+            Life = 0.35 + _random.NextDouble() * 0.35,
+            Size = (1.2 + _random.NextDouble() * 2) * s,
+            Brush = _random.NextDouble() < 0.6 ? TrailBrush : SparkBrush,
         });
     }
 
@@ -892,6 +924,13 @@ public sealed class SpacemanOverlay : FrameworkElement
             var alpha = t < 0.15 ? t / 0.15 : t > 1.8 ? Math.Max(0, (2.4 - t) / 0.6) : 1;
             dc.PushOpacity(alpha);
             var at = new Point(_freedAt.X, _freedAt.Y - 26 * t);
+            foreach (var (gx, gy) in new[] { (-1.5, 0.0), (1.5, 0.0), (0.0, -1.5), (0.0, 1.5) })
+            {
+                dc.PushOpacity(0.35);
+                DrawCenteredText(dc, freed, TitleFont, 15 + 3 * s, TrailBrush, new Point(at.X + gx, at.Y + gy), dpi);
+                dc.Pop();
+            }
+
             DrawCenteredText(dc, freed, TitleFont, 15 + 3 * s, FreedBrush, at, dpi);
             dc.Pop();
         }
@@ -963,7 +1002,7 @@ public sealed class SpacemanOverlay : FrameworkElement
             var phase = (_time / 1.8 + k / 3.0) % 1.0;
             var radius = (30 + 170 * phase) * s;
             var alpha = (byte)(150 * (1 - phase));
-            var pen = new Pen(new SolidColorBrush(Color.FromArgb((byte)(alpha * 0.75), 0x8E, 0x97, 0xFF)), 1.6);
+            var pen = new Pen(new SolidColorBrush(Color.FromArgb(alpha, 0x4C, 0xD8, 0xF0)), 1.8);
             dc.DrawEllipse(null, pen, center, radius, radius);
         }
     }
