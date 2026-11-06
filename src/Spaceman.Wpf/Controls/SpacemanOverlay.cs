@@ -906,20 +906,6 @@ public sealed class SpacemanOverlay : FrameworkElement
         }
     }
 
-    private void DrawSparkles(DrawingContext dc, Point center, double s)
-    {
-        var spots = new[] { (-95.0, -60.0, 0.0), (90.0, -75.0, 1.3), (110.0, 10.0, 2.1), (-105.0, 20.0, 0.7) };
-        foreach (var (dx, dy, phase) in spots)
-        {
-            var twinkle = 0.5 + 0.5 * Math.Sin(_time * 2.2 + phase * 2);
-            var size = (3 + 4 * twinkle) * s;
-            var at = new Point(center.X + dx * s, center.Y + dy * s);
-            var pen = new Pen(new SolidColorBrush(Color.FromArgb((byte)(90 + 150 * twinkle), 0xE8, 0xEC, 0xFF)), 1.2);
-            dc.DrawLine(pen, new Point(at.X - size, at.Y), new Point(at.X + size, at.Y));
-            dc.DrawLine(pen, new Point(at.X, at.Y - size), new Point(at.X, at.Y + size));
-        }
-    }
-
     private void DrawFigure(DrawingContext dc, double scale)
     {
         dc.PushTransform(new MatrixTransform(FigureMatrix(scale)));
