@@ -17,9 +17,6 @@
 
         <Border x:Name="Badge" Grid.Column="0" Width="46" Height="46" CornerRadius="23"
                 VerticalAlignment="Top" Margin="0,2,18,0" Background="{StaticResource GlowBrush}">
-            <Border.Effect>
-                <DropShadowEffect Color="#7C5CFF" BlurRadius="16" ShadowDepth="0" Opacity="0.7" />
-            </Border.Effect>
             <TextBlock x:Name="BadgeText" HorizontalAlignment="Center" VerticalAlignment="Center"
                        FontSize="24" FontWeight="Bold" Foreground="{StaticResource SpaceBackgroundBrush}" />
         </Border>

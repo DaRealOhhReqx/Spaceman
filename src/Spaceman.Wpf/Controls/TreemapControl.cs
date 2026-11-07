@@ -43,7 +43,7 @@ public sealed class SweepEventArgs : EventArgs
 
 /// <summary>
 /// Draws a squarified treemap of <see cref="Root"/>. Single click selects, double click opens a folder.
-/// Tiles are shaded like little cushions; hover and selection are drawn on a separate layer, so moving the
+/// Hover and selection are drawn on a separate layer, so moving the
 /// mouse does not redraw thousands of tiles.
 /// </summary>
 public sealed class TreemapControl : FrameworkElement
@@ -82,18 +82,17 @@ public sealed class TreemapControl : FrameworkElement
         nameof(SweptNodes), typeof(IReadOnlyList<Node>), typeof(TreemapControl),
         new FrameworkPropertyMetadata(null));
 
-    private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x08, 0x0C, 0x24)));
-    private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(150, 4, 6, 20), 0.6);
+    private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x08, 0x0B, 0x18)));
+    private static readonly Pen BorderPen = FrozenPen(Color.FromArgb(220, 0x08, 0x0B, 0x18), 1);
     private static readonly Pen SelectionPen = FrozenPen(Colors.White, 2);
-    private static readonly Pen SelectionGlowPen = FrozenPen(Color.FromArgb(150, 0x35, 0xD0, 0xFF), 5);
-    private static readonly Pen HoverPen = FrozenPen(Color.FromArgb(230, 0x35, 0xD0, 0xFF), 1.6);
-    private static readonly Pen HoverGlowPen = FrozenPen(Color.FromArgb(70, 0x35, 0xD0, 0xFF), 5);
-    private static readonly Brush HoverFill = Frozen(new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)));
+    private static readonly Pen SelectionGlowPen = FrozenPen(Color.FromArgb(170, 0xD4, 0x6B, 0xF0), 6);
+    private static readonly Pen HoverPen = FrozenPen(Color.FromArgb(240, 0x4C, 0xD8, 0xF0), 1.6);
+    private static readonly Pen HoverGlowPen = FrozenPen(Color.FromArgb(90, 0x4C, 0xD8, 0xF0), 6);
+    private static readonly Brush HoverFill = Frozen(new SolidColorBrush(Color.FromArgb(34, 255, 255, 255)));
     private static readonly Brush LabelShadow = Frozen(new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)));
     private static readonly Typeface LabelFont = new("Segoe UI");
 
     private static readonly Dictionary<string, FileCategory> CategoryCache = new();
-    private static readonly Dictionary<Color, Brush> ShadedCache = new();
 
     private readonly DrawingVisual _highlights = new();
     private List<TreemapRect>? _rects;
@@ -271,7 +270,7 @@ public sealed class TreemapControl : FrameworkElement
             var rect = new Rect(r.X, r.Y, r.Width, r.Height);
             if (r.IsLeaf)
             {
-                dc.DrawRectangle(BrushFor(r.Node, colorMode, ageBasis, nowUtc, ownerBrushes), BorderPen, rect);
+                dc.DrawRectangle(Soft(BrushFor(r.Node, colorMode, ageBasis, nowUtc, ownerBrushes)), BorderPen, rect);
                 if (labels < 400 && r.Width > 70 && r.Height > 16)
                 {
                     var text = new FormattedText(
@@ -399,19 +398,19 @@ public sealed class TreemapControl : FrameworkElement
     {
         if (node.IsDirectory)
         {
-            return Shaded(CategoryColors.Folder);
+            return CategoryColors.Folder;
         }
 
         if (mode == TreemapColorMode.Owner)
         {
-            return Shaded(ownerBrushes is not null && ownerBrushes.TryGetValue(node.OwnerId, out var ownerBrush)
+            return ownerBrushes is not null && ownerBrushes.TryGetValue(node.OwnerId, out var ownerBrush)
                 ? ownerBrush
-                : CategoryColors.OwnerOther);
+                : CategoryColors.OwnerOther;
         }
 
         if (mode == TreemapColorMode.Age)
         {
-            return Shaded(CategoryColors.ForAge(Analyzer.BucketOf(Analyzer.DateOf(node, ageBasis), nowUtc)));
+            return CategoryColors.ForAge(Analyzer.BucketOf(Analyzer.DateOf(node, ageBasis), nowUtc));
         }
 
         var ext = node.Extension;
@@ -421,37 +420,38 @@ public sealed class TreemapControl : FrameworkElement
             CategoryCache[ext] = category;
         }
 
-        return Shaded(CategoryColors.For(category));
+        return CategoryColors.For(category);
     }
 
+    private static readonly Dictionary<Color, Brush> SoftCache = new();
+
     /// <summary>A cushion look for a tile: lighter at the top left, darker at the bottom right.</summary>
-    private static Brush Shaded(Brush flat)
+    private static Brush Soft(Brush flat)
     {
         if (flat is not SolidColorBrush solid)
         {
             return flat;
         }
 
-        var color = solid.Color;
-        if (ShadedCache.TryGetValue(color, out var shaded))
+        var c = solid.Color;
+        if (!SoftCache.TryGetValue(c, out var brush))
         {
-            return shaded;
+            brush = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(1, 1),
+                GradientStops =
+                {
+                    new GradientStop(Mix(c, Colors.White, 0.32), 0),
+                    new GradientStop(c, 0.45),
+                    new GradientStop(Mix(c, Colors.Black, 0.35), 1),
+                },
+            };
+            brush.Freeze();
+            SoftCache[c] = brush;
         }
 
-        var gradient = new LinearGradientBrush
-        {
-            StartPoint = new Point(0, 0),
-            EndPoint = new Point(1, 1),
-            GradientStops =
-            {
-                new GradientStop(Mix(color, Colors.White, 0.28), 0),
-                new GradientStop(color, 0.45),
-                new GradientStop(Mix(color, Colors.Black, 0.30), 1),
-            },
-        };
-        gradient.Freeze();
-        ShadedCache[color] = gradient;
-        return gradient;
+        return brush;
     }
 
     private static Color Mix(Color a, Color b, double t) => Color.FromArgb(

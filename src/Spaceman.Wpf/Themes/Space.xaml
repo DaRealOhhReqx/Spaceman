@@ -2,53 +2,65 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ctl="clr-namespace:Spaceman.Wpf.Controls">
 
-    <!-- The space look: deep navy, violet and cyan glow, a little sun orange. Controls get their dark base from
-         the control styles in App.xaml; everything the program draws itself uses these brushes. -->
+    <!-- The full cosmic show: indigo-black space, glass panels with a slowly wandering light edge and a soft glow,
+         violet/cyan/magenta accents, glowing buttons. Controls get their dark base from App.xaml. -->
 
-    <SolidColorBrush x:Key="SpaceBackgroundBrush" Color="#050816" />
-    <SolidColorBrush x:Key="PanelBrush" Color="#D00B1131" />
-    <SolidColorBrush x:Key="PanelSolidBrush" Color="#0B1131" />
-    <SolidColorBrush x:Key="PanelBorderBrush" Color="#2E3A78" />
+    <SolidColorBrush x:Key="SpaceBackgroundBrush" Color="#06081A" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#D90C1024" />
+    <SolidColorBrush x:Key="HeaderPanelBrush" Color="#8C0C1024" />
+    <SolidColorBrush x:Key="PanelSolidBrush" Color="#0A0D1F" />
+    <SolidColorBrush x:Key="PanelBorderBrush" Color="#2A2F5A" />
 
-    <SolidColorBrush x:Key="TextBrush" Color="#E8ECFF" />
-    <SolidColorBrush x:Key="MutedBrush" Color="#8F9CCB" />
+    <SolidColorBrush x:Key="TextBrush" Color="#EAEDF7" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#9098B8" />
+    <SolidColorBrush x:Key="FaintBrush" Color="#5D6478" />
 
-    <SolidColorBrush x:Key="AccentBrush" Color="#7C5CFF" />
-    <SolidColorBrush x:Key="GlowBrush" Color="#35D0FF" />
-    <SolidColorBrush x:Key="SunBrush" Color="#FFB347" />
-    <SolidColorBrush x:Key="OkBrush" Color="#4ADE80" />
-    <SolidColorBrush x:Key="DangerBrush" Color="#FF7A85" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#8A7CFF" />
+    <SolidColorBrush x:Key="GlowBrush" Color="#4CD8F0" />
+    <SolidColorBrush x:Key="MagentaBrush" Color="#D46BF0" />
+    <SolidColorBrush x:Key="SunBrush" Color="#F2BE5C" />
+    <SolidColorBrush x:Key="OkBrush" Color="#5BD8A6" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF7A8A" />
 
-    <SolidColorBrush x:Key="GridLineBrush" Color="#1D2659" />
-    <SolidColorBrush x:Key="RowAltBrush" Color="#1A2152" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#1A1F3C" />
+    <SolidColorBrush x:Key="RowAltBrush" Color="#171C3A" />
 
     <LinearGradientBrush x:Key="WordmarkBrush" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#FFFFFF" Offset="0" />
-        <GradientStop Color="#C3B5FF" Offset="0.5" />
-        <GradientStop Color="#35D0FF" Offset="1" />
+        <GradientStop Color="#C9C2FF" Offset="0.45" />
+        <GradientStop Color="#4CD8F0" Offset="1" />
     </LinearGradientBrush>
-
     <LinearGradientBrush x:Key="BarBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#35D0FF" Offset="0" />
-        <GradientStop Color="#7C5CFF" Offset="1" />
+        <GradientStop Color="#4CD8F0" Offset="0" />
+        <GradientStop Color="#8A7CFF" Offset="0.6" />
+        <GradientStop Color="#D46BF0" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="BarTrackBrush" Color="#1B2358" />
+    <SolidColorBrush x:Key="BarTrackBrush" Color="#1C2142" />
 
-    <!-- Glassy panel: translucent navy with a thin blue-violet edge, the stars shine through -->
+    <LinearGradientBrush x:Key="PanelEdgeBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#C08A7CFF" Offset="0" />
+        <GradientStop Color="#302A3266" Offset="0.45" />
+        <GradientStop Color="#B04CD8F0" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AuroraBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#008A7CFF" Offset="0" />
+        <GradientStop Color="#E08A7CFF" Offset="0.3" />
+        <GradientStop Color="#D04CD8F0" Offset="0.6" />
+        <GradientStop Color="#C0D46BF0" Offset="0.8" />
+        <GradientStop Color="#00D46BF0" Offset="1" />
+    </LinearGradientBrush>
+
+    <ctl:LetterSpacingConverter x:Key="Spaced" />
+
     <Style x:Key="SpacePanel" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource PanelBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="10" />
     </Style>
 
-    <!-- HUD panel: glassy panel with a glowing violet/cyan edge, corner brackets and a spaced title -->
-    <ctl:LetterSpacingConverter x:Key="Spaced" />
-    <LinearGradientBrush x:Key="PanelEdgeBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#997C5CFF" Offset="0" />
-        <GradientStop Color="#552E3A78" Offset="0.45" />
-        <GradientStop Color="#8835D0FF" Offset="1" />
-    </LinearGradientBrush>
+    <!-- Glass panel: soft outer glow, a light edge that slowly wanders around, glowing corner brackets,
+         a spaced title with a pulsing planet dot -->
     <Style x:Key="HudPanel" TargetType="HeaderedContentControl">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
@@ -57,25 +69,60 @@
             <Setter.Value>
                 <ControlTemplate TargetType="HeaderedContentControl">
                     <Grid>
-                        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource PanelEdgeBrush}"
-                                BorderThickness="1" CornerRadius="10" />
-                        <Path HorizontalAlignment="Left" VerticalAlignment="Top" Margin="3" Opacity="0.9"
-                              Data="M 0,12 L 0,3 Q 0,0 3,0 L 12,0" Stroke="{StaticResource GlowBrush}" StrokeThickness="1.6" />
-                        <Path HorizontalAlignment="Right" VerticalAlignment="Top" Margin="3" Opacity="0.9"
-                              Data="M 0,0 L 9,0 Q 12,0 12,3 L 12,12" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.6" />
-                        <Path HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="3" Opacity="0.9"
-                              Data="M 0,0 L 0,9 Q 0,12 3,12 L 12,12" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.6" />
-                        <Path HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3" Opacity="0.9"
-                              Data="M 12,0 L 12,9 Q 12,12 9,12 L 0,12" Stroke="{StaticResource GlowBrush}" StrokeThickness="1.6" />
+                        <Border Margin="-1" CornerRadius="11" BorderThickness="3" Opacity="0.5" IsHitTestVisible="False"
+                                BorderBrush="{StaticResource PanelEdgeBrush}">
+                            <Border.Effect>
+                                <BlurEffect Radius="9" />
+                            </Border.Effect>
+                        </Border>
+                        <Border Background="{StaticResource PanelBrush}" BorderThickness="1" CornerRadius="10">
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#E08A7CFF" Offset="0" />
+                                    <GradientStop Color="#302A3266" Offset="0.45" />
+                                    <GradientStop Color="#D04CD8F0" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                            <Border.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <PointAnimation RepeatBehavior="Forever" AutoReverse="True"
+                                                            Storyboard.TargetProperty="(Border.BorderBrush).(LinearGradientBrush.StartPoint)"
+                                                            From="0,0" To="1,0" Duration="0:0:7" />
+                                            <PointAnimation RepeatBehavior="Forever" AutoReverse="True"
+                                                            Storyboard.TargetProperty="(Border.BorderBrush).(LinearGradientBrush.EndPoint)"
+                                                            From="1,1" To="0,1" Duration="0:0:7" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Border.Triggers>
+                        </Border>
+                        <Path HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" IsHitTestVisible="False"
+                              Data="M 0,10 L 0,3 Q 0,0 3,0 L 10,0" Stroke="{StaticResource GlowBrush}" StrokeThickness="1.5" />
+                        <Path HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4" IsHitTestVisible="False"
+                              Data="M 10,0 L 10,7 Q 10,10 7,10 L 0,10" Stroke="{StaticResource MagentaBrush}" StrokeThickness="1.5" />
                         <DockPanel Margin="{TemplateBinding Padding}">
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,6">
-                                <Ellipse Width="6" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource GlowBrush}">
-                                    <Ellipse.Effect>
-                                        <DropShadowEffect Color="#35D0FF" BlurRadius="8" ShadowDepth="0" Opacity="0.9" />
-                                    </Ellipse.Effect>
-                                </Ellipse>
-                                <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="{StaticResource GlowBrush}"
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,8">
+                                <Grid Width="10" Height="10" Margin="0,0,9,0" VerticalAlignment="Center">
+                                    <Ellipse Fill="{StaticResource GlowBrush}" Opacity="0.35">
+                                        <Ellipse.Effect>
+                                            <BlurEffect Radius="4" />
+                                        </Ellipse.Effect>
+                                        <Ellipse.Triggers>
+                                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" RepeatBehavior="Forever"
+                                                                         AutoReverse="True" From="0.15" To="0.75" Duration="0:0:1.8" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </Ellipse.Triggers>
+                                    </Ellipse>
+                                    <Ellipse Width="4.5" Height="4.5" Fill="{StaticResource GlowBrush}" />
+                                </Grid>
+                                <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#B8C0FF"
                                            Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Spaced}}" />
                             </StackPanel>
                             <ContentPresenter />
@@ -86,7 +133,141 @@
         </Setter>
     </Style>
 
-    <!-- Share bar (folder tree and tables): rounded track, cyan-to-violet fill -->
+    <!-- Buttons: glass outline buttons that light up under the mouse -->
+    <Style x:Key="GhostButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Background" Value="#10FFFFFF" />
+        <Setter Property="BorderBrush" Value="#30A8B0FF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="11,5" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
+                        <ContentPresenter Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#228A7CFF" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#4CD8F0" />
+                            <Setter TargetName="Bd" Property="Effect">
+                                <Setter.Value>
+                                    <DropShadowEffect Color="#4CD8F0" BlurRadius="14" ShadowDepth="0" Opacity="0.7" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#3A8A7CFF" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}" />
+
+    <!-- The main action: violet-to-cyan gradient, a breathing glow and a light sweep running over it -->
+    <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderBrush" Value="#B0C8C2FF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="14,5" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Bd" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7" ClipToBounds="True">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#9A6CFF" Offset="0" />
+                                    <GradientStop Color="#6C7CFF" Offset="0.55" />
+                                    <GradientStop Color="#3CC4E8" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.Effect>
+                                <DropShadowEffect Color="#8A7CFF" BlurRadius="16" ShadowDepth="0" Opacity="0.65" />
+                            </Border.Effect>
+                            <Border.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation RepeatBehavior="Forever" AutoReverse="True"
+                                                             Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.BlurRadius)"
+                                                             From="10" To="22" Duration="0:0:1.6" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Border.Triggers>
+                            <Grid>
+                                <Rectangle IsHitTestVisible="False">
+                                    <Rectangle.Fill>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <LinearGradientBrush.RelativeTransform>
+                                                <TranslateTransform X="-1" />
+                                            </LinearGradientBrush.RelativeTransform>
+                                            <GradientStop Color="#00FFFFFF" Offset="0.3" />
+                                            <GradientStop Color="#55FFFFFF" Offset="0.5" />
+                                            <GradientStop Color="#00FFFFFF" Offset="0.7" />
+                                        </LinearGradientBrush>
+                                    </Rectangle.Fill>
+                                    <Rectangle.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation RepeatBehavior="Forever" From="-1" To="1.6" Duration="0:0:3.2"
+                                                                     Storyboard.TargetProperty="(Rectangle.Fill).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Rectangle.Triggers>
+                                </Rectangle>
+                                <ContentPresenter Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#FFFFFF" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.85" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ToolDivider" TargetType="Border">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Margin" Value="12,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="#30A8B0FF" />
+    </Style>
+
+    <!-- Share bar: rounded, cyan-violet-magenta -->
     <Style x:Key="ShareBar" TargetType="ProgressBar">
         <Setter Property="Foreground" Value="{StaticResource BarBrush}" />
         <Setter Property="Background" Value="{StaticResource BarTrackBrush}" />

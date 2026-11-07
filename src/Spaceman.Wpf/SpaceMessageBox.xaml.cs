@@ -23,11 +23,11 @@ public partial class SpaceMessageBox : Window
 
         var (glyph, color) = image switch
         {
-            MessageBoxImage.Error => ("✕", "FF7A85"),
-            MessageBoxImage.Warning => ("!", "FFB347"),
-            MessageBoxImage.Question => ("?", "A592FF"),
-            MessageBoxImage.Information => ("i", "35D0FF"),
-            _ => (string.Empty, "35D0FF"),
+            MessageBoxImage.Error => ("✕", "F07178"),
+            MessageBoxImage.Warning => ("!", "E8B85C"),
+            MessageBoxImage.Question => ("?", "9AA2C8"),
+            MessageBoxImage.Information => ("i", "7C86FF"),
+            _ => (string.Empty, "7C86FF"),
         };
         BadgeText.Text = glyph;
         Badge.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + color));
@@ -67,7 +67,7 @@ public partial class SpaceMessageBox : Window
             if (button.IsDefault)
             {
                 defaultButton = button;
-                if (TryFindResource("AccentButtonStyle") is Style accent)
+                if (TryFindResource("PrimaryButtonStyle") is Style accent)
                 {
                     button.Style = accent; // the answer Enter gives, in violet
                 }

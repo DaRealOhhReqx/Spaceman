@@ -5,29 +5,29 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Dark control styles with a navy/violet palette instead of neutral grey -->
-                <ui:ThemeResources RequestedTheme="Dark" AccentColor="#7C5CFF">
+                <!-- Dark control styles in indigo-black -->
+                <ui:ThemeResources RequestedTheme="Dark" AccentColor="#8A7CFF">
                     <ui:ThemeResources.ThemeDictionaries>
                         <ResourceDictionary x:Key="Dark">
                             <ResourceDictionary.MergedDictionaries>
                                 <ui:ColorPaletteResources
                                     TargetTheme="Dark"
-                                    AltHigh="#0A0F2E"
-                                    AltMediumHigh="#CC0A0F2E"
-                                    AltMedium="#990A0F2E"
-                                    AltMediumLow="#660A0F2E"
-                                    AltLow="#330A0F2E"
-                                    BaseHigh="#E8ECFF"
-                                    BaseMediumHigh="#CCE8ECFF"
-                                    BaseMedium="#99E8ECFF"
-                                    BaseMediumLow="#66E8ECFF"
-                                    BaseLow="#33AEB9FF"
-                                    ChromeLow="#0F1438"
-                                    ChromeMediumLow="#171D4D"
-                                    ChromeMedium="#121842"
-                                    ChromeHigh="#6E78AB"
-                                    ListLow="#1AB7C3FF"
-                                    ListMedium="#33B7C3FF" />
+                                    AltHigh="#0C1020"
+                                    AltMediumHigh="#CC0C1020"
+                                    AltMedium="#990C1020"
+                                    AltMediumLow="#660C1020"
+                                    AltLow="#330C1020"
+                                    BaseHigh="#E6E9F2"
+                                    BaseMediumHigh="#CCE6E9F2"
+                                    BaseMedium="#99E6E9F2"
+                                    BaseMediumLow="#66E6E9F2"
+                                    BaseLow="#26C9CEE8"
+                                    ChromeLow="#10142A"
+                                    ChromeMediumLow="#171C35"
+                                    ChromeMedium="#13172E"
+                                    ChromeHigh="#6C7393"
+                                    ListLow="#14C9CEE8"
+                                    ListMedium="#26C9CEE8" />
                             </ResourceDictionary.MergedDictionaries>
                         </ResourceDictionary>
                     </ui:ThemeResources.ThemeDictionaries>

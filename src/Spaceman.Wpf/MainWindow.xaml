@@ -10,23 +10,26 @@
         FontFamily="Segoe UI" FontSize="13">
 
     <Window.Resources>
-        <!-- Controls come from the dark control styles (App.xaml); these only set the spacing -->
+        <!-- Buttons and controls come from the theme (App.xaml, Themes/Space.xaml); these only set the spacing -->
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Margin" Value="6,3,0,3" />
-            <Setter Property="Padding" Value="10,4" />
         </Style>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <!-- Icon in front of a button text (Segoe Fluent Icons on Windows 11, Segoe MDL2 Assets on Windows 10) -->
         <Style x:Key="Icon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Opacity" Value="0.85" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+        <Style x:Key="Chevron" TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+            <Setter Property="Text" Value="&#xE70D;" />
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="Margin" Value="6,1,0,0" />
+        </Style>
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
             <Setter Property="Margin" Value="6,3,0,3" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
             <Setter Property="MinWidth" Value="0" />
@@ -119,160 +122,228 @@
         <!-- Deep space behind everything -->
         <ctl:StarField Grid.Row="0" Grid.RowSpan="5" IsHitTestVisible="False" />
 
-        <!-- Header and toolbar -->
-        <Border Grid.Row="0" Margin="8,8,8,4" Padding="14,10,14,6" Style="{StaticResource SpacePanel}">
-        <StackPanel>
-        <DockPanel Margin="0,0,0,8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
-                           Text="{Binding [Language], Source={x:Static loc:Loc.Instance}}" />
-                <ComboBox Width="110" SelectedIndex="{Binding LanguageIndex}">
-                    <ComboBoxItem Content="Deutsch" />
-                    <ComboBoxItem Content="English" />
-                </ComboBox>
-            </StackPanel>
-            <Image DockPanel.Dock="Left" Width="52" Height="52" Margin="0,0,14,0"
-                   Source="Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality">
-                <Image.RenderTransform>
-                    <TranslateTransform x:Name="LogoFloat" />
-                </Image.RenderTransform>
-                <Image.Effect>
-                    <DropShadowEffect x:Name="LogoGlow" Color="#7C5CFF" BlurRadius="18" ShadowDepth="0" Opacity="0.9" />
-                </Image.Effect>
-                <Image.Triggers>
+        <!-- Header: brand, scan bar and a few menus instead of a wall of buttons -->
+        <Border Grid.Row="0" Margin="8,8,8,4" Padding="14,8,10,8" Style="{StaticResource SpacePanel}"
+                Background="{StaticResource HeaderPanelBrush}">
+        <Grid>
+            <Rectangle x:Name="Aurora" Height="2" VerticalAlignment="Top" Margin="30,-9,30,0" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0" SpreadMethod="Reflect">
+                        <LinearGradientBrush.RelativeTransform>
+                            <TranslateTransform X="0" />
+                        </LinearGradientBrush.RelativeTransform>
+                        <GradientStop Color="#008A7CFF" Offset="0" />
+                        <GradientStop Color="#FF8A7CFF" Offset="0.3" />
+                        <GradientStop Color="#FF4CD8F0" Offset="0.55" />
+                        <GradientStop Color="#FFD46BF0" Offset="0.8" />
+                        <GradientStop Color="#00D46BF0" Offset="1" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+                <Rectangle.Effect>
+                    <DropShadowEffect Color="#4CD8F0" BlurRadius="10" ShadowDepth="0" Opacity="0.9" />
+                </Rectangle.Effect>
+                <Rectangle.Triggers>
                     <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                         <BeginStoryboard>
-                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                <DoubleAnimation Storyboard.TargetName="LogoFloat" Storyboard.TargetProperty="Y"
-                                                 From="2" To="-2" Duration="0:0:2.4">
-                                    <DoubleAnimation.EasingFunction>
-                                        <SineEase EasingMode="EaseInOut" />
-                                    </DoubleAnimation.EasingFunction>
-                                </DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="LogoGlow" Storyboard.TargetProperty="BlurRadius"
-                                                 From="12" To="26" Duration="0:0:2.4" />
+                            <Storyboard>
+                                <DoubleAnimation RepeatBehavior="Forever"
+                                                 Storyboard.TargetProperty="(Rectangle.Fill).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)"
+                                                 From="0" To="2" Duration="0:0:9" />
                             </Storyboard>
                         </BeginStoryboard>
                     </EventTrigger>
-                </Image.Triggers>
-            </Image>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="S&#x2009;P&#x2009;A&#x2009;C&#x2009;E&#x2009;M&#x2009;A&#x2009;N"
-                           FontFamily="Segoe UI Black, Segoe UI" FontSize="27"
-                           Foreground="{StaticResource WordmarkBrush}">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="#35D0FF" BlurRadius="14" ShadowDepth="0" Opacity="0.55" />
-                    </TextBlock.Effect>
-                </TextBlock>
-                <TextBlock Margin="2,0,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
-                           Text="{Binding [Tagline], Source={x:Static loc:Loc.Instance}}" />
-            </StackPanel>
-        </DockPanel>
-        <WrapPanel>
-            <ComboBox Width="300" IsEditable="True" VerticalContentAlignment="Center"
-                      ItemsSource="{Binding Drives}"
-                      Text="{Binding ScanPath, UpdateSourceTrigger=PropertyChanged}" />
-            <Button Command="{Binding BrowseCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" />
-                    <TextBlock Text="{Binding [Browse], Source={x:Static loc:Loc.Instance}}" />
+                </Rectangle.Triggers>
+            </Rectangle>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
+                    <Grid Width="54" Height="44" Margin="0,0,10,0">
+                        <Ellipse Width="54" Height="18" Stroke="#888A7CFF" StrokeThickness="1" IsHitTestVisible="False">
+                            <Ellipse.RenderTransform>
+                                <RotateTransform Angle="-18" CenterX="27" CenterY="9" />
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Image x:Name="Logo" Width="38" Height="38" Source="Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality">
+                            <Image.RenderTransform>
+                                <TranslateTransform Y="0" />
+                            </Image.RenderTransform>
+                            <Image.Effect>
+                                <DropShadowEffect Color="#8A7CFF" BlurRadius="16" ShadowDepth="0" Opacity="0.9" />
+                            </Image.Effect>
+                        </Image>
+                        <Canvas Width="54" Height="18" IsHitTestVisible="False">
+                            <Canvas.RenderTransform>
+                                <RotateTransform Angle="-18" CenterX="27" CenterY="9" />
+                            </Canvas.RenderTransform>
+                            <Ellipse x:Name="OrbitMoon" Width="6" Height="6" Fill="#4CD8F0">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect Color="#4CD8F0" BlurRadius="8" ShadowDepth="0" Opacity="1" />
+                                </Ellipse.Effect>
+                            </Ellipse>
+                        </Canvas>
+                        <Grid.Triggers>
+                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimationUsingPath Storyboard.TargetName="OrbitMoon" Storyboard.TargetProperty="(Canvas.Left)"
+                                                                  Source="X" Duration="0:0:5" RepeatBehavior="Forever">
+                                            <DoubleAnimationUsingPath.PathGeometry>
+                                                <PathGeometry Figures="M -3,6 A 27,9 0 1 0 51,6 A 27,9 0 1 0 -3,6" />
+                                            </DoubleAnimationUsingPath.PathGeometry>
+                                        </DoubleAnimationUsingPath>
+                                        <DoubleAnimationUsingPath Storyboard.TargetName="OrbitMoon" Storyboard.TargetProperty="(Canvas.Top)"
+                                                                  Source="Y" Duration="0:0:5" RepeatBehavior="Forever">
+                                            <DoubleAnimationUsingPath.PathGeometry>
+                                                <PathGeometry Figures="M -3,6 A 27,9 0 1 0 51,6 A 27,9 0 1 0 -3,6" />
+                                            </DoubleAnimationUsingPath.PathGeometry>
+                                        </DoubleAnimationUsingPath>
+                                        <DoubleAnimation Storyboard.TargetName="Logo" RepeatBehavior="Forever" AutoReverse="True"
+                                                         Storyboard.TargetProperty="(Image.RenderTransform).(TranslateTransform.Y)"
+                                                         From="1.5" To="-1.5" Duration="0:0:2.2" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Grid.Triggers>
+                    </Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="Wordmark" Text="S&#x2009;P&#x2009;A&#x2009;C&#x2009;E&#x2009;M&#x2009;A&#x2009;N"
+                                   FontFamily="Segoe UI Black, Segoe UI" FontSize="20">
+                            <TextBlock.Foreground>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0" SpreadMethod="Reflect">
+                                    <LinearGradientBrush.RelativeTransform>
+                                        <TranslateTransform X="0" />
+                                    </LinearGradientBrush.RelativeTransform>
+                                    <GradientStop Color="#FFFFFF" Offset="0" />
+                                    <GradientStop Color="#C9C2FF" Offset="0.35" />
+                                    <GradientStop Color="#4CD8F0" Offset="0.7" />
+                                    <GradientStop Color="#FFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </TextBlock.Foreground>
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#8A7CFF" BlurRadius="14" ShadowDepth="0" Opacity="0.8" />
+                            </TextBlock.Effect>
+                            <TextBlock.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation RepeatBehavior="Forever"
+                                                             Storyboard.TargetProperty="(TextBlock.Foreground).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)"
+                                                             From="0" To="2" Duration="0:0:6" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </TextBlock.Triggers>
+                        </TextBlock>
+                        <TextBlock FontSize="11.5" Foreground="{StaticResource MutedBrush}" Text="{Binding [Tagline], Source={x:Static loc:Loc.Instance}}" />
+                    </StackPanel>
                 </StackPanel>
-            </Button>
-            <Button Command="{Binding SharesCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" />
-                    <TextBlock Text="{Binding [Shares], Source={x:Static loc:Loc.Instance}}" />
+
+                <!-- What to scan, and the scan itself -->
+                <Grid Grid.Column="1" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" MinWidth="170" MaxWidth="460" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" IsEditable="True" VerticalContentAlignment="Center"
+                              ItemsSource="{Binding Drives}"
+                              Text="{Binding ScanPath, UpdateSourceTrigger=PropertyChanged}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Command="{Binding BrowseCommand}" Padding="9,5" ToolTip="{Binding [Browse], Source={x:Static loc:Loc.Instance}}">
+                            <TextBlock Style="{StaticResource Icon}" Margin="0" Text="&#xE8B7;" />
+                        </Button>
+                        <Button Padding="9,5" Click="DropDown_Click" ToolTip="{Binding [MenuNetwork], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Margin="0" Text="&#xE774;" />
+                                <TextBlock Style="{StaticResource Chevron}" />
+                            </StackPanel>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Command="{Binding SharesCommand}" Header="{Binding [Shares], Source={x:Static loc:Loc.Instance}}" />
+                                    <MenuItem Command="{Binding SignInCommand}" Header="{Binding SignInText}" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <Button Margin="12,3,0,3" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" IsDefault="True">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" />
+                                <TextBlock Text="{Binding [Scan], Source={x:Static loc:Loc.Instance}}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Margin="2,3,0,3" Padding="7,5" Click="DropDown_Click" ToolTip="{Binding [ScanOptions], Source={x:Static loc:Loc.Instance}}">
+                            <TextBlock Style="{StaticResource Chevron}" Margin="0" />
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem IsCheckable="True" IsChecked="{Binding ReadOwners}" StaysOpenOnClick="True"
+                                              ToolTip="{Binding [ReadOwnersHint], Source={x:Static loc:Loc.Instance}}" Header="{Binding [ReadOwners], Source={x:Static loc:Loc.Instance}}" />
+                                    <MenuItem IsCheckable="True" IsChecked="{Binding UseMft}" IsEnabled="{Binding IsElevated}" StaysOpenOnClick="True"
+                                              ToolTip="{Binding [UseMftHint], Source={x:Static loc:Loc.Instance}}" Header="{Binding [UseMft], Source={x:Static loc:Loc.Instance}}" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <Button Command="{Binding CancelCommand}" Visibility="{Binding IsScanRunning, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" />
+                                <TextBlock Text="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Everything else in two menus -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource ErrorsButtonStyle}" Command="{Binding ShowErrorsCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Foreground="{StaticResource SunBrush}" Text="&#xE7BA;" />
+                            <TextBlock Text="{Binding ErrorsButtonText}" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Margin="12,0,4,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource DangerBrush}"
+                               Text="{Binding [RunningAsAdmin], Source={x:Static loc:Loc.Instance}}"
+                               Visibility="{Binding IsElevated, Converter={StaticResource BoolToVis}}" />
+                    <Button Margin="10,3,0,3" Click="DropDown_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" />
+                            <TextBlock Text="{Binding [MenuFile], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock Style="{StaticResource Chevron}" />
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Command="{Binding SaveScanCommand}" Header="{Binding [SaveScan], Source={x:Static loc:Loc.Instance}}" />
+                                <MenuItem Command="{Binding LoadScanCommand}" Header="{Binding [LoadScan], Source={x:Static loc:Loc.Instance}}" />
+                                <Separator />
+                                <MenuItem Command="{Binding ExportCsvCommand}" Header="{Binding [ExportCsv], Source={x:Static loc:Loc.Instance}}" />
+                                <MenuItem IsCheckable="True" IsChecked="{Binding IncludeFilesInExport}" StaysOpenOnClick="True"
+                                          Header="{Binding [CsvIncludeFiles], Source={x:Static loc:Loc.Instance}}" />
+                                <Separator />
+                                <MenuItem Command="{Binding ExportReportCommand}" Header="{Binding [ExportReport], Source={x:Static loc:Loc.Instance}}" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button Padding="9,5" Click="DropDown_Click" ToolTip="{Binding [MenuSettings], Source={x:Static loc:Loc.Instance}}">
+                        <TextBlock Style="{StaticResource Icon}" Margin="0" Text="&#xE713;" />
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{Binding [Language], Source={x:Static loc:Loc.Instance}}">
+                                    <MenuItem Header="Deutsch" Command="{Binding LanguageCommand}" CommandParameter="de"
+                                              IsChecked="{Binding IsGerman, Mode=OneWay}" />
+                                    <MenuItem Header="English" Command="{Binding LanguageCommand}" CommandParameter="en"
+                                              IsChecked="{Binding IsEnglish, Mode=OneWay}" />
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Command="{Binding RestartAsAdminCommand}" ToolTip="{Binding [RestartAsAdminHint], Source={x:Static loc:Loc.Instance}}"
+                                          Header="{Binding [RestartAsAdmin], Source={x:Static loc:Loc.Instance}}" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
                 </StackPanel>
-            </Button>
-            <Button Command="{Binding SignInCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE77B;" />
-                    <TextBlock Text="{Binding SignInText}" />
-                </StackPanel>
-            </Button>
-            <Button Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" IsDefault="True">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" />
-                    <TextBlock Text="{Binding [Scan], Source={x:Static loc:Loc.Instance}}" />
-                </StackPanel>
-            </Button>
-            <Button Command="{Binding CancelCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" />
-                    <TextBlock Text="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
-                </StackPanel>
-            </Button>
-            <CheckBox Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding ReadOwners}"
-                      ToolTip="{Binding [ReadOwnersHint], Source={x:Static loc:Loc.Instance}}"
-                      Content="{Binding [ReadOwners], Source={x:Static loc:Loc.Instance}}" />
-            <CheckBox Margin="10,0,0,0" VerticalAlignment="Center" IsChecked="{Binding UseMft}"
-                      IsEnabled="{Binding IsElevated}"
-                      ToolTip="{Binding [UseMftHint], Source={x:Static loc:Loc.Instance}}"
-                      Content="{Binding [UseMft], Source={x:Static loc:Loc.Instance}}" />
-            <Button Margin="18,3,0,3" Command="{Binding SaveScanCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE74E;" />
-                    <TextBlock Text="{Binding [SaveScan], Source={x:Static loc:Loc.Instance}}" />
-                </StackPanel>
-            </Button>
-            <Button Command="{Binding LoadScanCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;" />
-                    <TextBlock Text="{Binding [LoadScan], Source={x:Static loc:Loc.Instance}}" />
-                </StackPanel>
-            </Button>
-            <Button Margin="18,3,0,3" Command="{Binding ExportCsvCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" />
-                    <TextBlock Text="{Binding [ExportCsv], Source={x:Static loc:Loc.Instance}}" />
-                </StackPanel>
-            </Button>
-            <CheckBox Margin="8,0,0,0" VerticalAlignment="Center"
-                      IsChecked="{Binding IncludeFilesInExport}"
-                      Content="{Binding [IncludeFiles], Source={x:Static loc:Loc.Instance}}" />
-            <Button Command="{Binding ExportReportCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" />
-                    <TextBlock Text="{Binding [ExportReport], Source={x:Static loc:Loc.Instance}}" />
-                </StackPanel>
-            </Button>
-            <Button Style="{StaticResource ErrorsButtonStyle}" Margin="18,3,0,3" Command="{Binding ShowErrorsCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" />
-                    <TextBlock Text="{Binding ErrorsButtonText}" />
-                </StackPanel>
-            </Button>
-            <Button Margin="18,3,0,3" Command="{Binding RestartAsAdminCommand}"
-                    ToolTip="{Binding [RestartAsAdminHint], Source={x:Static loc:Loc.Instance}}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7EF;" />
-                    <TextBlock Text="{Binding [RestartAsAdmin], Source={x:Static loc:Loc.Instance}}" />
-                </StackPanel>
-                <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsElevated}" Value="True">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-            </Button>
-            <TextBlock Margin="18,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}"
-                       Text="{Binding [RunningAsAdmin], Source={x:Static loc:Loc.Instance}}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsElevated}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-        </WrapPanel>
-        </StackPanel>
+            </Grid>
+        </Grid>
         </Border>
 
         <!-- Content: folder tree | treemap -->
@@ -771,7 +842,7 @@
         </HeaderedContentControl>
 
         <!-- Status bar -->
-        <StatusBar Grid.Row="4" Background="{StaticResource PanelSolidBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
+        <StatusBar Grid.Row="4" Background="#B3070A14" BorderBrush="#14FFFFFF" Padding="6,1"
                    BorderThickness="0,1,0,0" Foreground="{StaticResource MutedBrush}">
             <StatusBarItem DockPanel.Dock="Right">
                 <TextBlock Text="{Binding HoverText}" TextTrimming="CharacterEllipsis" MaxWidth="600"
