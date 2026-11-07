@@ -58,8 +58,9 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Bedienelemente kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Palette; Farben, Panels und Schaltflächen stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
 
 ### Der Spaceman auf der Speicherkarte
-- Im Cartoon-Stil mit dicken Konturen: großer runder Helm mit Gesicht hinter dem Glas (große Augen, die ab und zu blinzeln, rote Bäckchen, Lächeln, Pony), Antenne mit wackelnder gelber Kugel, runder Bauch mit Gürtel und Knöpfchen, kurze Beine mit dicken violetten Stiefeln, Fäustlinge und ein klassischer Strohbesen mit rotem Band.
-- Dazu: pulsierende Aura, die Antenne sendet Funk-Ringe, zwei Mini-Sterne kreisen um den Helm (auch dahinter), im Flug Comic-Düsenflammen und baumelnde Beine, der Besen sprüht Sternenstaub.
+- Im realistischen Comic-Stil: ein echter Raumanzug (harter Oberkörper mit Kontrollmodul, Lebenserhaltungs-Rucksack, Missions-Abzeichen, rote Kommandanten-Streifen, schwere Stiefel, Handschuhe), Helm mit goldenem Visier und EVA-Lampe, Holzbesen mit Stroh.
+- Gezeichnet wie im Comic: schwarze Tusche-Konturen, harte schwarze Schatten, Rasterpunkte (Ben-Day) für die Halbschatten, darunter ein weicher Verlauf; kaltes Randlicht am Helm.
+- Comic-Effekte: beim Wegfegen ploppt „SWUSCH!“ über dem Besen auf, danach eine Sprechblase „SAUBER!“ mit dem freigeräumten Platz; im Flug Comic-Düsenflammen und baumelnde Beine, der Besen sprüht Sternenstaub.
 - Solange nichts gescannt ist, steht er auf der Mondoberfläche und fegt ein bisschen Mondstaub.
 - Er schwebt in einer Ecke der Speicherkarte und fliegt in die andere Ecke, wenn die Maus ihm zu nahe kommt; ab und zu fegt er ein bisschen.
 - Beim Fliegen zieht er eine Düsenspur; beim Scannen fliegt er mit Radarwellen über die Karte, darunter steht der Fortschritt.
