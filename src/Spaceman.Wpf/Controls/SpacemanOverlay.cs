@@ -331,7 +331,7 @@ public sealed class SpacemanOverlay : FrameworkElement
         }
 
         var now = _clock.Elapsed.TotalSeconds;
-        var dt = Math.Clamp(now - _lastTick, 0, 0.05);
+        var dt = Math.Clamp(now - _lastTick, 0, 0.25); // real time: slow drawing makes it choppy, not slower
         _lastTick = now;
 
         // Nothing to animate (and no power to waste) while the window is minimized or the map is not on screen.

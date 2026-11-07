@@ -354,7 +354,7 @@ public sealed class MainWindowSmokeTest
                 Screenshot(window, Path.Combine(shots, "16-sweep-a.png"));
                 Pump(() => false, TimeSpan.FromMilliseconds(500));
                 Screenshot(window, Path.Combine(shots, "16-sweep-b.png"));
-                Pump(() => !overlay.IsSweeping, TimeSpan.FromSeconds(10));
+                Pump(() => !overlay.IsSweeping, TimeSpan.FromSeconds(25)); // the build server draws without a graphics card
                 Assert.False(overlay.IsSweeping, "The sweeping did not end");
 
                 Assert.False(File.Exists(readOnlyPath), "The read-only file was not deleted");
