@@ -30,82 +30,113 @@ public sealed class SpacemanOverlay : FrameworkElement
     // How many deleted files are swept one by one; smaller and further ones vanish together at the end.
     private const int MaxIndividualSweeps = 5;
 
-    // Points of the figure in its own coordinates (about 100 units tall, looking left, origin in the chest).
-    private static readonly Point Pivot = new(-3.5, 0.5);
-    private static readonly Point BroomTop = new(20, -23.5);
-    private static readonly Point BroomJoin = new(-28, 24.5);
-    private static readonly Point BroomTip = new(-42.1, 38.6);
-    private static readonly Point BackShoulder = new(12, -9);
-    private static readonly Point FrontShoulder = new(-11, -9);
-    private static readonly Point BackGlove = new(2, -5);
-    private static readonly Point FrontGlove = new(-9, 6);
-    private static readonly Point BackCuff = new(3.6, -6.6);
-    private static readonly Point FrontCuff = new(-10.2, 3.6);
-    private static readonly Point FrontHip = new(-5, 13);
-    private static readonly Point BackHip = new(8, 13);
-    private static readonly Vector FrontLeg = new(-5, 14);
-    private static readonly Vector BackLeg = new(5, 14);
+    // Points of the figure in its own coordinates (about 105 units tall: helmet top -54, soles +51; looking left,
+    // origin at the waist). The broom turns around Pivot, the hands hold it, arms and legs bend at their joints.
+    private static readonly Point BroomTop = new(16, -24);
+    private static readonly Point BroomJoin = new(-30, 22);
+    private static readonly Point BroomTip = BroomPoint(23.5, 0);
+    private static readonly Point Pivot = new(-4.2, -3.7);
+    private static readonly Point BackHand = new(2.2, -10.2);
+    private static readonly Point FrontHand = new(-10.7, 2.7);
+    private static readonly Point BackShoulder = new(11, -15);
+    private static readonly Point FrontShoulder = new(-12, -14);
+    private static readonly Point BackHip = new(6, 15);
+    private static readonly Point FrontHip = new(-6, 15);
+    private static readonly Point BackFoot = new(12, 45);
+    private static readonly Point FrontFoot = new(-13, 44);
+    private static readonly Point HelmetCenter = new(0, -38);
+    private static readonly Point AntennaBase = new(23, -22);
+    private static readonly Point AntennaTip = new(26.5, -34);
+    private const double Limb = 12;   // upper and lower arm
+    private const double Shank = 16;  // thigh and shin
 
-    private static readonly Color Ink = Color.FromRgb(0x1B, 0x21, 0x40);
-    private static readonly Pen Outline = FrozenPen(Ink, 1.1);
-    private static readonly Brush SuitBrush = Gradient(Color.FromRgb(0xF8, 0xF9, 0xFC), Color.FromRgb(0xBE, 0xC4, 0xD6), false);
-    private static readonly Brush HelmetBrush = Gradient(Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xC5, 0xCA, 0xDD), true);
-    private static readonly Brush RimBrush = Solid(Color.FromRgb(0xC9, 0xA4, 0x5A));
-    private static readonly Brush GlassBrush = Gradient(Color.FromRgb(0x18, 0x1E, 0x4A), Color.FromRgb(0x34, 0x40, 0x8C), false);
-    private static readonly Brush MoonBrush = Solid(Color.FromRgb(0xB9, 0xBD, 0xC8));
-    private static readonly Brush CraterBrush = Solid(Color.FromRgb(0x96, 0x9A, 0xA8));
-    private static readonly Brush PackBrush = Gradient(Color.FromRgb(0xA0, 0xA8, 0xC0), Color.FromRgb(0x68, 0x70, 0x8E), false);
-    private static readonly Brush NeckBrush = Solid(Color.FromRgb(0x82, 0x8A, 0xA8));
-    private static readonly Brush PanelBrush = Solid(Color.FromRgb(0x2A, 0x31, 0x50));
-    private static readonly Brush BeltBrush = Solid(Color.FromRgb(0x96, 0x9C, 0xB2));
-    private static readonly Brush BootBrush = Solid(Color.FromRgb(0x3D, 0x42, 0x58));
-    private static readonly Brush GloveBrush = Solid(Color.FromRgb(0xDD, 0xE1, 0xEC));
-    private static readonly Brush CuffBrush = Solid(Color.FromRgb(0x7C, 0x86, 0xFF));
-    private static readonly Brush BristleBrush = Gradient(Color.FromRgb(0xE0, 0xC0, 0x7C), Color.FromRgb(0xBC, 0x93, 0x52), false);
-    private static readonly Brush BindingBrush = Solid(Color.FromRgb(0x7C, 0x46, 0x3A));
-    private static readonly Brush[] LedBrushes =
+    private static readonly Color Ink = Rgb(0x151A35);
+    private static readonly Pen Outline = FrozenPen(Ink, 1.0);
+    private static readonly Pen VisorOutline = FrozenPen(Ink, 1.2);
+    private static readonly Color FarSuit = Rgb(0xC6CCE0);
+    private static readonly Color NearSuit = Rgb(0xF1F3F9);
+    private static readonly Color ArmSuit = Rgb(0xF4F6FB);
+    private static readonly Point Down0 = new(0.5, 0);
+    private static readonly Point Down1 = new(0.5, 1);
+
+    private static readonly Brush ShadowBrush = Solid(Argb(0x6E000008));
+    private static readonly Brush FlameCore = Linear(Down0, Down1, (0, Rgb(0xE8F4FF)), (0.35, Argb(0xE64CD8F0)), (1, Argb(0x008A7CFF)));
+    private static readonly Brush FlameGlow = Linear(Down0, Down1, (0, Argb(0x804CD8F0)), (0.5, Argb(0x408A7CFF)), (1, Argb(0x00D46BF0)));
+    private static readonly Brush PackBrush = Linear(new Point(0, 0), new Point(1, 1), (0, Rgb(0xC3CAE0)), (1, Rgb(0x6E7699)));
+    private static readonly Brush NozzleBrush = Linear(Down0, Down1, (0, Rgb(0x4A5070)), (1, Rgb(0x22263A)));
+    private static readonly Brush StatusGreen = Solid(Rgb(0x5BD8A6));
+    private static readonly Brush KneeBrush = Solid(Rgb(0xB8BFD6));
+    private static readonly Brush BootBrush = Linear(Down0, Down1, (0, Rgb(0x454B6C)), (1, Rgb(0x23283F)));
+    private static readonly Brush SuitBrush = Linear(new Point(0.2, 0), new Point(0.8, 1), (0, Rgb(0xFBFCFF)), (0.6, Rgb(0xDDE2F0)), (1, Rgb(0xAEB6D0)));
+    private static readonly Brush BeltBrush = Linear(Down0, Down1, (0, Rgb(0xA9B0C8)), (1, Rgb(0x767E9C)));
+    private static readonly Brush CyanBrush = Solid(Rgb(0x4CD8F0));
+    private static readonly Brush ScreenBrush = Solid(Rgb(0x20263F));
+    private static readonly Brush RedLight = Solid(Rgb(0xFF6070));
+    private static readonly Brush AmberLight = Solid(Rgb(0xF2BE5C));
+    private static readonly Brush PatchBrush = Solid(Rgb(0x6E68E8));
+    private static readonly Brush NeckBrush = Linear(Down0, Down1, (0, Rgb(0xD7DCEB)), (1, Rgb(0x7E86A6)));
+    private static readonly Brush HelmetBrush = Linear(new Point(0.15, 0.1), new Point(0.9, 1), (0, Rgb(0xFFFFFF)), (0.55, Rgb(0xE4E8F3)), (1, Rgb(0xA6AECB)));
+    private static readonly Brush EarBrush = Solid(Rgb(0x9AA2BE));
+    private static readonly Brush LampBrush = Solid(Rgb(0x3A4060));
+    private static readonly Brush LampLight = Solid(Rgb(0xE8FBFF));
+    private static readonly Brush VisorBrush = Linear(new Point(0.3, 0), new Point(0.6, 1), (0, Rgb(0xFFE9AE)), (0.45, Rgb(0xD9A142)), (1, Rgb(0x5E3B10)));
+    private static readonly Brush VisorShade = Solid(Argb(0x46281A08));
+    private static readonly Brush ReflectedMoon = Solid(Argb(0xE6F1F2F6));
+    private static readonly Brush ReflectedCrater = Solid(Rgb(0xC9CBD4));
+    private static readonly Brush VisorBand = Solid(Argb(0x40FFFFFF));
+    private static readonly Brush VisorStar = Solid(Rgb(0xF4F6FF));
+    private static readonly Brush GripBrush = Solid(Rgb(0x8A7CFF));
+    private static readonly Brush BroomHeadBrush = Linear(Down0, Down1, (0, Rgb(0x3A4170)), (1, Rgb(0x1C2142)));
+    private static readonly Brush BristleBrush = Linear(new Point(1, 0), new Point(0, 1), (0, Argb(0xF54CD8F0)), (0.55, Argb(0xC88A7CFF)), (1, Argb(0x50D46BF0)));
+    private static readonly Brush GloveBrush = Solid(Rgb(0xE6E9F2));
+    private static readonly Brush ElbowBrush = Solid(Rgb(0xC9CEE0));
+    private static readonly Brush GlowBrush = Frozen(new RadialGradientBrush(new GradientStopCollection
     {
-        Solid(Color.FromRgb(0x8E, 0x97, 0xFF)), Solid(Color.FromRgb(0x5C, 0xC8, 0xE8)), Solid(Color.FromRgb(0xE8, 0xB8, 0x5C)),
-    };
-    private static readonly Brush AntennaGlow = Solid(Color.FromArgb(0x50, 0x8E, 0x97, 0xFF));
-    private static readonly Brush ShadowBrush = Solid(Color.FromArgb(0x60, 0x00, 0x00, 0x08));
-    private static readonly Brush FlameBrush = Frozen(new LinearGradientBrush(
-        new GradientStopCollection
-        {
-            new GradientStop(Color.FromArgb(255, 0xE8, 0xEC, 0xFF), 0),
-            new GradientStop(Color.FromArgb(220, 0x8E, 0x97, 0xFF), 0.45),
-            new GradientStop(Color.FromArgb(0, 0x5C, 0xC8, 0xE8), 1),
-        },
-        new Point(0.5, 0),
-        new Point(0.5, 1)));
+        new GradientStop(Argb(0x904CD8F0), 0), new GradientStop(Argb(0x388A7CFF), 0.6), new GradientStop(Argb(0x00D46BF0), 1),
+    }));
 
-    private static readonly Pen LimbOutline = RoundPen(Ink, 10.7);
-    private static readonly Pen ArmPen = RoundPen(Color.FromRgb(0xF4, 0xF5, 0xFA), 8.5);
-    private static readonly Pen BackArmPen = RoundPen(Color.FromRgb(0xC4, 0xC9, 0xDC), 8.5);
-    private static readonly Pen LegOutline = RoundPen(Ink, 11.7);
-    private static readonly Pen LegPen = RoundPen(Color.FromRgb(0xEE, 0xF0, 0xF7), 9.5);
-    private static readonly Pen BackLegPen = RoundPen(Color.FromRgb(0xC8, 0xCD, 0xE0), 9.5);
-    private static readonly Pen HandleOutline = RoundPen(Ink, 5.6);
-    private static readonly Pen HandlePen = RoundPen(Color.FromRgb(0xB5, 0x8A, 0x57), 3.4);
-    private static readonly Pen StrandPen = FrozenPen(Color.FromRgb(0xA8, 0x80, 0x46), 0.8);
-    private static readonly Pen VentPen = RoundPen(Color.FromRgb(0x46, 0x4C, 0x64), 1.2);
-    private static readonly Pen SolePen = RoundPen(Color.FromRgb(0x60, 0x66, 0x80), 1.4);
-    private static readonly Pen AntennaPen = RoundPen(Color.FromRgb(0x96, 0x9C, 0xB2), 1.0);
-    private static readonly Pen ShinePen = RoundPen(Color.FromArgb(0xD0, 0xE6, 0xEB, 0xFF), 1.8);
+    private static readonly Pen VentPen = RoundPen(Rgb(0x5A6280), 0.8);
+    private static readonly Pen SolePen = RoundPen(Rgb(0x6A7294), 1.4);
+    private static readonly Pen BootStripe = RoundPen(Argb(0xDC4CD8F0), 0.9);
+    private static readonly Pen SeamPen = RoundPen(Rgb(0xA2AAC4), 0.6);
+    private static readonly Pen HoseOutline = RoundPen(Rgb(0x15193A), 2.6);
+    private static readonly Pen HosePen = RoundPen(Rgb(0x8E96B2), 1.8);
+    private static readonly Pen HorizonPen = RoundPen(Argb(0xAA4CD8F0), 0.7);
+    private static readonly Pen SpecularPen = RoundPen(Argb(0xD2FFFFFF), 1.6);
+    private static readonly Pen CyanRim = RoundPen(Argb(0xDC4CD8F0), 1.2);
+    private static readonly Pen MagentaRim = RoundPen(Argb(0xC8D46BF0), 1.0);
+    private static readonly Pen SuitRim = RoundPen(Argb(0xC84CD8F0), 1.1);
+    private static readonly Pen HandleOutline = RoundPen(Ink, 4.6);
+    private static readonly Pen HandlePen = Frozen(new Pen(Linear(new Point(0, 0), new Point(1, 1), (0, Rgb(0xEEF1F8)), (1, Rgb(0x8E96B2))), 2.6)
+    {
+        StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round,
+    });
+    private static readonly Pen StrandPen = RoundPen(Argb(0xA0FFFFFF), 0.5);
+    private static readonly Pen EmitterPen = RoundPen(Rgb(0x4CD8F0), 1.0);
+    private static readonly Pen AntennaPen = RoundPen(Rgb(0x8E96B2), 1.0);
+    private static readonly Dictionary<(Color, double), Pen> LimbPens = new();
 
-    private static readonly Geometry Torso = FrozenGeometry(new RectangleGeometry(new Rect(-15, -15, 30, 30), 9, 9));
-    private static readonly Geometry ChestPanel = FrozenGeometry(new RectangleGeometry(new Rect(-11, -9, 12, 9), 2, 2));
-    private static readonly Geometry Belt = FrozenGeometry(new RectangleGeometry(new Rect(-15, 9, 30, 4), 1, 1));
-    private static readonly Geometry Backpack = FrozenGeometry(new RectangleGeometry(new Rect(9, -14, 16, 27), 4, 4));
-    private static readonly Geometry NeckRing = FrozenGeometry(new EllipseGeometry(new Point(3, -15.5), 13, 3.8));
-    private static readonly Geometry Helmet = FrozenGeometry(new EllipseGeometry(new Point(2, -34), 20, 20));
-    private static readonly Geometry VisorRim = FrozenGeometry(new EllipseGeometry(new Point(-4, -34), 15.2, 12.6));
-    private static readonly Geometry Glass = FrozenGeometry(new EllipseGeometry(new Point(-4, -34), 13.8, 11.3));
-    private static readonly Geometry VisorShine = FrozenGeometry(Arc(new Point(-15.5, -36), new Point(-8, -43.6), 12.5, 10.5));
+    private static readonly Geometry Jetpack = FrozenGeometry(new RectangleGeometry(new Rect(9, -22, 18, 33), 4, 4));
+    private static readonly Geometry[] Nozzles = { Nozzle(16), Nozzle(23) };
+    private static readonly Geometry Torso = FrozenGeometry(Curve(new Point(-16, -14), true,
+        (new Point(-16, -21), new Point(-9, -21)), (null, new Point(8, -21)), (new Point(15, -21), new Point(15, -14)),
+        (null, new Point(13, 8)), (new Point(12.5, 12), new Point(8, 12)), (null, new Point(-8, 12)), (new Point(-12.5, 12), new Point(-13, 8))));
+    private static readonly Geometry Belt = FrozenGeometry(new RectangleGeometry(new Rect(-12.5, 9.5, 25, 6), 2, 2));
+    private static readonly Geometry Buckle = FrozenGeometry(new RectangleGeometry(new Rect(-3, 10.6, 6, 3.8), 1, 1));
+    private static readonly Geometry ChestUnit = FrozenGeometry(new RectangleGeometry(new Rect(-11, -13, 13, 10), 2, 2));
+    private static readonly Geometry Hose = FrozenGeometry(Curve(new Point(-4, -13), false, (new Point(2, -24), new Point(11, -18))));
+    private static readonly Geometry NeckRing = FrozenGeometry(new EllipseGeometry(new Point(1, -22.5), 11.5, 3.6));
+    private static readonly Geometry Helmet = FrozenGeometry(new EllipseGeometry(HelmetCenter, 16, 16));
+    private static readonly Geometry Visor = FrozenGeometry(new EllipseGeometry(new Point(-5, -38), 12, 10.5));
+    private static readonly Geometry VisorShadeArea = FrozenGeometry(Polygon(ArcPoints(new Point(-5, -38), 12, 10.5, 15, 165)));
+    private static readonly Geometry Horizon = FrozenGeometry(Polyline(ArcPoints(new Point(-5, -32), 11, 4.5, 200, 340)));
+    private static readonly Geometry Specular = FrozenGeometry(Polyline(ArcPoints(new Point(-5, -38), 9.5, 8, 200, 255)));
+    private static readonly Geometry FrontRim = FrozenGeometry(Polyline(ArcPoints(HelmetCenter, 16.4, 16.4, 140, 215)));
+    private static readonly Geometry BackRim = FrozenGeometry(Polyline(ArcPoints(HelmetCenter, 16.4, 16.4, -40, 30)));
+    private static readonly Geometry BroomHead = FrozenGeometry(Polygon(
+        BroomPoint(-1, -4.5), BroomPoint(-1, 4.5), BroomPoint(6, 5.5), BroomPoint(6, -5.5)));
     private static readonly Geometry Bristles = FrozenGeometry(Polygon(
-        BroomPoint(4.5, -6), BroomPoint(4.5, 6), BroomPoint(20, 11.5), BroomPoint(20, -11.5)));
-    private static readonly Geometry BroomBinding = FrozenGeometry(Polygon(
-        BroomPoint(-0.5, -6.5), BroomPoint(-0.5, 6.5), BroomPoint(5, 6.5), BroomPoint(5, -6.5)));
+        BroomPoint(6, -5), BroomPoint(6, 5), BroomPoint(22, 12), BroomPoint(23.5, 0), BroomPoint(22, -12)));
 
     private static readonly Brush GroundBrush = Gradient(Color.FromRgb(0x9C, 0xA1, 0xB4), Color.FromRgb(0x4E, 0x53, 0x6A), false);
     private static readonly Brush GroundGlow = Solid(Color.FromArgb(0x22, 0xB8, 0xBE, 0xFF));
@@ -133,13 +164,6 @@ public sealed class SpacemanOverlay : FrameworkElement
 
     private static readonly Brush OrbiterGlow = Frozen(new RadialGradientBrush(
         Color.FromArgb(0xB0, 0x4C, 0xD8, 0xF0), Color.FromArgb(0, 0x4C, 0xD8, 0xF0)));
-
-    private static readonly Brush ScarfBrush = Frozen(new LinearGradientBrush(
-        Color.FromRgb(0xE0, 0x5C, 0xD0), Color.FromRgb(0x8A, 0x7C, 0xFF), 0));
-
-    private static readonly Brush VisorBand = Solid(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF));
-    private static readonly Brush VisorStar = Solid(Color.FromRgb(0xF4, 0xF6, 0xFF));
-    private static readonly Pen ScarfEdge = FrozenPen(Color.FromArgb(0xB0, 0x1B, 0x21, 0x40), 0.8);
 
     private static readonly Brush TrailBrush = Solid(Color.FromRgb(0x4C, 0xD8, 0xF0));
     private static readonly Brush SparkBrush = Solid(Color.FromRgb(0xF0, 0xF6, 0xFF));
@@ -728,14 +752,14 @@ public sealed class SpacemanOverlay : FrameworkElement
     {
         var s = FigureScale;
         return _leftCorner
-            ? new Point(34 * s + 4, ActualHeight - 40 * s)
-            : new Point(ActualWidth - 32 * s - 4, ActualHeight - 40 * s);
+            ? new Point(34 * s + 4, ActualHeight - 53 * s)
+            : new Point(ActualWidth - 32 * s - 4, ActualHeight - 53 * s);
     }
 
     private Point EmptyPosition()
     {
         var s = FigureScale * 1.25;
-        return new Point(ActualWidth / 2 + 6 * s, GroundTop() - 37 * s);
+        return new Point(ActualWidth / 2 + 6 * s, GroundTop() - 50 * s);
     }
 
     /// <summary>Top of the moon surface shown while there is nothing to show yet.</summary>
@@ -1032,159 +1056,227 @@ public sealed class SpacemanOverlay : FrameworkElement
 
     private void DrawFigure(DrawingContext dc, double scale)
     {
+        var matrix = FigureMatrix(scale);
+
         // a soft cosmic aura, breathing
-        var chest = FigureMatrix(scale).Transform(new Point(2, -14));
         dc.PushOpacity(0.55 + 0.35 * Math.Sin(_time * 2.1));
-        dc.DrawEllipse(AuraBrush, null, chest, 66 * scale, 66 * scale);
+        dc.DrawEllipse(AuraBrush, null, matrix.Transform(new Point(0, -10)), 70 * scale, 70 * scale);
         dc.Pop();
 
-        dc.PushTransform(new MatrixTransform(FigureMatrix(scale)));
+        dc.PushTransform(new MatrixTransform(matrix));
+        DrawOrbiters(dc, front: false);
 
-        // soft shadow on the ground while he stands
+        // shadow on the ground while he stands
         if (!_flying && !IsScanning && _stage != Stage.FlyIn)
         {
-            dc.DrawEllipse(ShadowBrush, null, new Point(1, 36.5), 22, 3.2);
+            dc.DrawEllipse(ShadowBrush, null, new Point(0, 50), 26, 3.4);
         }
 
-        // jet flame under the backpack while flying
+        // twin plasma jets under the pack while flying
         if (_flame > 0.05)
         {
-            var length = (9 + 8 * _flame + 3 * Math.Sin(_time * 40)) * _flame;
-            var flame = new StreamGeometry();
-            using (var g = flame.Open())
+            foreach (var nx in new[] { 16.0, 23.0 })
             {
-                g.BeginFigure(new Point(12.5, 13), true, true);
-                g.BezierTo(new Point(13, 13 + length * 0.6), new Point(16, 13 + length), new Point(17, 13 + length), true, true);
-                g.BezierTo(new Point(18, 13 + length), new Point(21, 13 + length * 0.6), new Point(21.5, 13), true, true);
+                var length = (9 + 14 * _flame + 2.5 * Math.Sin(_time * 40 + nx)) * _flame;
+                dc.DrawGeometry(FlameGlow, null, Polygon(new Point(nx - 4.6, 15), new Point(nx + 4.6, 15), new Point(nx, 15 + length * 1.3)));
+                dc.DrawGeometry(FlameCore, null, Polygon(new Point(nx - 2.6, 15), new Point(nx + 2.6, 15), new Point(nx, 15 + length)));
             }
-
-            flame.Freeze();
-            dc.DrawGeometry(FlameBrush, null, flame);
         }
 
-        var backGlove = Rotate(BackGlove, Pivot, _broomAngle);
-        var frontGlove = Rotate(FrontGlove, Pivot, _broomAngle);
+        var backHand = Rotate(BackHand, Pivot, _broomAngle);
+        var frontHand = Rotate(FrontHand, Pivot, _broomAngle);
 
-        // far arm, behind the body
-        dc.DrawLine(LimbOutline, BackShoulder, backGlove);
-        dc.DrawLine(BackArmPen, BackShoulder, backGlove);
+        // far arm, behind body and pack
+        var backElbow = Joint(BackShoulder, backHand, Limb, Limb, -1);
+        Capsule(dc, BackShoulder, backElbow, 7.6, FarSuit);
+        Capsule(dc, backElbow, backHand, 7.0, FarSuit);
 
-        // life support backpack with vents
-        dc.DrawGeometry(PackBrush, Outline, Backpack);
-        dc.DrawLine(VentPen, new Point(13, -6), new Point(21, -6));
-        dc.DrawLine(VentPen, new Point(13, -2), new Point(21, -2));
-        DrawScarf(dc);
-
-        // legs dangle a little while flying
-        var swing = _flying || IsScanning ? 10 * Math.Sin(_time * 7) : 0;
-        DrawLeg(dc, BackHip, Rotate(BackLeg, -swing), BackLegPen, back: true);
-        DrawLeg(dc, FrontHip, Rotate(FrontLeg, swing), LegPen, back: false);
-
-        // suit with chest panel and belt
-        dc.DrawGeometry(SuitBrush, Outline, Torso);
-        dc.DrawGeometry(PanelBrush, null, ChestPanel);
-        for (var i = 0; i < LedBrushes.Length; i++)
-        {
-            var blink = i == 0 && Math.Sin(_time * 3) > 0.6 ? 0.35 : 1.0;
-            dc.PushOpacity(blink);
-            dc.DrawEllipse(LedBrushes[i], null, new Point(-8 + 3 * i, -4.5), 1.1, 1.1);
-            dc.Pop();
-        }
-
-        dc.DrawGeometry(BeltBrush, null, Belt);
-        dc.DrawGeometry(NeckBrush, Outline, NeckRing);
-
-        // helmet: white shell, gold rim, deep blue visor with the moon in it, a light on the antenna
-        dc.DrawLine(AntennaPen, new Point(14, -49), new Point(19, -59));
-        dc.DrawEllipse(AntennaGlow, null, new Point(19, -60), 3.6, 3.6);
-        dc.DrawEllipse(LedBrushes[0], null, new Point(19, -60), 1.9, 1.9);
+        // jetpack: vents, a status light, an antenna sending pings, two nozzles
+        dc.DrawLine(AntennaPen, AntennaBase, AntennaTip);
+        dc.DrawEllipse(GlowBrush, null, AntennaTip, 4.2, 4.2);
+        dc.DrawEllipse(CyanBrush, null, AntennaTip, 1.5, 1.5);
         for (var k = 0; k < 2; k++)
         {
             var ping = (_time / 1.6 + k * 0.5) % 1.0;
             var pingPen = new Pen(new SolidColorBrush(Color.FromArgb((byte)(200 * (1 - ping)), 0x4C, 0xD8, 0xF0)), 0.8);
-            dc.DrawEllipse(null, pingPen, new Point(19, -60), 2.5 + 9 * ping, 2.5 + 9 * ping);
+            dc.DrawEllipse(null, pingPen, AntennaTip, 2.5 + 9 * ping, 2.5 + 9 * ping);
         }
-        dc.DrawGeometry(HelmetBrush, Outline, Helmet);
-        dc.DrawGeometry(RimBrush, Outline, VisorRim);
-        dc.DrawGeometry(GlassBrush, null, Glass);
-        dc.DrawEllipse(MoonBrush, null, new Point(2.5, -29.5), 3.4, 3.4);
-        dc.DrawEllipse(CraterBrush, null, new Point(1.5, -30.3), 0.8, 0.8);
-        dc.DrawEllipse(CraterBrush, null, new Point(3.6, -28.4), 0.6, 0.6);
-        dc.DrawGeometry(null, ShinePen, VisorShine);
-        dc.PushClip(Glass);
-        var band = -26 + (_time * 14 % 52);
-        dc.DrawGeometry(VisorBand, null, Polygon(
-            new Point(band, -48), new Point(band + 5, -48), new Point(band - 5, -20), new Point(band - 10, -20)));
-        foreach (var (sx, sy, sr, sp) in new[] { (-11.0, -37.0, 0.7, 0.0), (-3.0, -41.0, 0.55, 1.7), (-14.0, -30.5, 0.5, 3.1) })
+
+        dc.DrawGeometry(PackBrush, Outline, Jetpack);
+        dc.DrawLine(VentPen, new Point(12, -15), new Point(24, -15));
+        dc.DrawLine(VentPen, new Point(12, -11), new Point(24, -11));
+        dc.PushOpacity(Math.Sin(_time * 2.6) > 0.2 ? 1 : 0.35);
+        dc.DrawEllipse(StatusGreen, null, new Point(23, -18), 1.3, 1.3);
+        dc.Pop();
+        foreach (var nozzle in Nozzles)
         {
-            dc.PushOpacity(0.45 + 0.55 * (0.5 + 0.5 * Math.Sin(_time * 3 + sp)));
-            dc.DrawEllipse(VisorStar, null, new Point(sx, sy), sr, sr);
+            dc.DrawGeometry(NozzleBrush, Outline, nozzle);
+        }
+
+        // legs: knees bend, the feet dangle while he flies
+        var dangle = _flying || IsScanning ? 1.0 : 0.0;
+        var backFoot = new Point(BackFoot.X + 3.5 * dangle * Math.Sin(_time * 7 + 0.5), BackFoot.Y - 3 * dangle);
+        var frontFoot = new Point(FrontFoot.X - 3.5 * dangle * Math.Sin(_time * 7), FrontFoot.Y - 3 * dangle);
+        DrawLeg(dc, BackHip, backFoot, FarSuit);
+        DrawLeg(dc, FrontHip, frontFoot, NearSuit);
+
+        // suit with seams, belt with a glowing buckle
+        dc.DrawGeometry(SuitBrush, Outline, Torso);
+        dc.DrawLine(SeamPen, new Point(-2, -20), new Point(-1, 10));
+        dc.DrawLine(SeamPen, new Point(-14, -6), new Point(12, -6));
+        dc.DrawGeometry(BeltBrush, Outline, Belt);
+        dc.DrawEllipse(GlowBrush, null, new Point(0, 12.5), 7, 4.5);
+        dc.PushOpacity(0.75 + 0.25 * Math.Sin(_time * 3));
+        dc.DrawGeometry(CyanBrush, null, Buckle);
+        dc.Pop();
+
+        // chest unit: a little level meter, a red and an amber light
+        dc.DrawGeometry(ScreenBrush, Outline, ChestUnit);
+        var bars = new[] { 2.5, 4.0, 3.0, 5.0 };
+        for (var i = 0; i < bars.Length; i++)
+        {
+            var h = bars[i] * (0.55 + 0.45 * Math.Abs(Math.Sin(_time * 4.2 + i * 1.3)));
+            dc.DrawRoundedRectangle(CyanBrush, null, new Rect(-9 + i * 2.4, -5.5 - h, 1.6, h), 0.4, 0.4);
+        }
+
+        dc.PushOpacity(Math.Sin(_time * 3) > 0.4 ? 1 : 0.3);
+        dc.DrawEllipse(RedLight, null, new Point(0, -10.5), 0.9, 0.9);
+        dc.Pop();
+        dc.DrawEllipse(AmberLight, null, new Point(0, -7.5), 0.9, 0.9);
+
+        // hose to the pack, mission patch, neck ring
+        dc.DrawGeometry(null, HoseOutline, Hose);
+        dc.DrawGeometry(null, HosePen, Hose);
+        dc.DrawEllipse(PatchBrush, Outline, new Point(-12.5, -15.5), 3.2, 3.2);
+        dc.DrawEllipse(CyanBrush, null, new Point(-12.5, -15.5), 1.2, 1.2);
+        dc.DrawGeometry(NeckBrush, Outline, NeckRing);
+
+        // helmet: white shell, ear piece, head lamp
+        dc.DrawGeometry(HelmetBrush, Outline, Helmet);
+        dc.DrawEllipse(EarBrush, Outline, new Point(11.5, -37), 3.2, 4.2);
+        dc.DrawRoundedRectangle(LampBrush, Outline, new Rect(6, -52, 6, 3), 1, 1);
+        dc.PushOpacity(0.6 + 0.4 * Math.Sin(_time * 1.7));
+        dc.DrawEllipse(GlowBrush, null, new Point(9, -50.5), 6, 3.5);
+        dc.Pop();
+        dc.DrawEllipse(LampLight, null, new Point(9, -50.5), 2.4, 1.3);
+
+        // gold visor with the moon, stars and the horizon mirrored in it
+        dc.DrawGeometry(VisorBrush, VisorOutline, Visor);
+        dc.PushClip(Visor);
+        dc.DrawGeometry(VisorShade, null, VisorShadeArea);
+        dc.DrawGeometry(null, HorizonPen, Horizon);
+        dc.DrawEllipse(ReflectedMoon, null, new Point(1.5, -35), 2.6, 2.6);
+        dc.DrawEllipse(ReflectedCrater, null, new Point(0.8, -35.5), 0.6, 0.6);
+        foreach (var (sx, sy, phase) in new[] { (-9.0, -40.0, 0.0), (-4.0, -43.0, 1.7), (-11.0, -34.0, 3.1) })
+        {
+            dc.PushOpacity(0.35 + 0.65 * (0.5 + 0.5 * Math.Sin(_time * 3 + phase)));
+            dc.DrawEllipse(VisorStar, null, new Point(sx, sy), 0.5, 0.5);
             dc.Pop();
         }
 
+        var band = -22 + (_time * 14 % 46);
+        dc.DrawGeometry(VisorBand, null, Polygon(
+            new Point(band, -50), new Point(band + 4, -50), new Point(band - 4, -26), new Point(band - 8, -26)));
         dc.Pop();
+        dc.DrawGeometry(null, SpecularPen, Specular);
 
-        // the broom, swinging around the hands
+        // rim light: cyan on the front, magenta on the back
+        dc.DrawGeometry(null, CyanRim, FrontRim);
+        dc.DrawGeometry(null, MagentaRim, BackRim);
+        dc.DrawLine(SuitRim, new Point(-15.6, -12), new Point(-12.8, 7));
+
+        // the plasma broom, swinging around the hands
         dc.PushTransform(new RotateTransform(_broomAngle, Pivot.X, Pivot.Y));
         dc.DrawLine(HandleOutline, BroomTop, BroomJoin);
         dc.DrawLine(HandlePen, BroomTop, BroomJoin);
-        dc.DrawGeometry(BristleBrush, Outline, Bristles);
-        foreach (var k in new[] { -0.75, -0.38, 0.0, 0.38, 0.75 })
+        dc.DrawEllipse(GripBrush, Outline, new Point(BroomTop.X - 6, BroomTop.Y + 6), 1.8, 1.8);
+        dc.PushOpacity(0.6 + 0.4 * Math.Sin(_time * 5));
+        dc.DrawEllipse(GlowBrush, null, BroomPoint(15, 0), 17, 17);
+        dc.Pop();
+        dc.DrawGeometry(BristleBrush, null, Bristles);
+        foreach (var k in new[] { -0.8, -0.4, 0.0, 0.4, 0.8 })
         {
-            dc.DrawLine(StrandPen, BroomPoint(7, k * 5), BroomPoint(18.5, k * 10));
+            dc.DrawLine(StrandPen, BroomPoint(7, k * 4), BroomPoint(21.5, k * 10));
+            var f = (_time * 1.4 + (k + 1) * 0.37) % 1.0; // plasma running down to the tip
+            dc.PushOpacity(1 - f);
+            dc.DrawEllipse(VisorStar, null, BroomPoint(7 + 14.5 * f, k * (4 + 6 * f)), 0.7, 0.7);
+            dc.Pop();
         }
 
-        dc.DrawGeometry(BindingBrush, Outline, BroomBinding);
+        dc.DrawGeometry(BroomHeadBrush, Outline, BroomHead);
+        dc.DrawLine(EmitterPen, BroomPoint(5.6, -5), BroomPoint(5.6, 5));
         dc.Pop();
 
-        // hands: indigo cuffs, white gloves; the near arm over the broom
-        dc.DrawEllipse(CuffBrush, Outline, Rotate(BackCuff, Pivot, _broomAngle), 4.4, 4.4);
-        dc.DrawEllipse(GloveBrush, Outline, backGlove, 4.4, 4.4);
-        dc.DrawLine(LimbOutline, FrontShoulder, frontGlove);
-        dc.DrawLine(ArmPen, FrontShoulder, frontGlove);
-        dc.DrawEllipse(CuffBrush, Outline, Rotate(FrontCuff, Pivot, _broomAngle), 4.6, 4.6);
-        dc.DrawEllipse(GloveBrush, Outline, frontGlove, 4.6, 4.6);
+        // hands: far glove on the handle, then the near arm over everything
+        dc.DrawEllipse(GloveBrush, Outline, backHand, 4.2, 4.2);
+        dc.DrawEllipse(PatchBrush, null, new Point(backHand.X + 3.2, backHand.Y - 2.2), 2.6, 2.6);
+        var frontElbow = Joint(FrontShoulder, frontHand, Limb, Limb, 1);
+        Capsule(dc, FrontShoulder, frontElbow, 8.0, ArmSuit);
+        Capsule(dc, frontElbow, frontHand, 7.4, ArmSuit);
+        dc.DrawEllipse(ElbowBrush, Outline, frontElbow, 3.4, 3.2);
+        dc.DrawEllipse(GloveBrush, Outline, frontHand, 4.5, 4.5);
+        dc.DrawEllipse(CyanBrush, null, new Point(frontHand.X + 1.5, frontHand.Y - 3.2), 1.0, 1.0);
 
+        DrawOrbiters(dc, front: true);
+        dc.Pop();
+    }
+
+    /// <summary>Two little lights circling the helmet; the half of the orbit behind him is drawn before the figure.</summary>
+    private void DrawOrbiters(DrawingContext dc, bool front)
+    {
         for (var k = 0; k < 2; k++)
         {
             var a = _time * 2.2 + k * Math.PI;
-            var orbiter = Rotate(new Point(2 + 31 * Math.Cos(a), -34 + 9 * Math.Sin(a)), new Point(2, -34), -15);
+            if (Math.Sin(a) > 0 != front)
+            {
+                continue;
+            }
+
+            var orbiter = Rotate(new Point(HelmetCenter.X + 30 * Math.Cos(a), HelmetCenter.Y + 9 * Math.Sin(a)), HelmetCenter, -15);
             dc.DrawEllipse(OrbiterGlow, null, orbiter, 4.5, 4.5);
             dc.DrawEllipse(VisorStar, null, orbiter, 1.3, 1.3);
         }
-
-        dc.Pop();
     }
 
-    /// <summary>A space scarf from the neck, waving behind him (more when he flies).</summary>
-    private void DrawScarf(DrawingContext dc)
+    /// <summary>A leg from the hip to the foot: thigh, knee pad, shin and a boot with a glowing stripe.</summary>
+    private static void DrawLeg(DrawingContext dc, Point hip, Point foot, Color suit)
     {
-        var amplitude = _flying || IsScanning ? 4.5 : 2.2;
-        var top = new List<Point>();
-        var bottom = new List<Point>();
-        for (var i = 0; i <= 10; i++)
+        var knee = Joint(hip, foot, Shank, Shank, 1);
+        Capsule(dc, hip, knee, 9.0, suit);
+        Capsule(dc, knee, foot, 8.2, suit);
+        dc.DrawEllipse(KneeBrush, Outline, knee, 3.6, 3.3);
+        var boot = new Point(foot.X - 1.5, foot.Y + 2);
+        dc.DrawRoundedRectangle(BootBrush, Outline, new Rect(boot.X - 8.5, boot.Y - 4.5, 17, 9), 3.5, 3.5);
+        dc.DrawLine(SolePen, new Point(boot.X - 7.5, boot.Y + 3.4), new Point(boot.X + 7.5, boot.Y + 3.4));
+        dc.DrawLine(BootStripe, new Point(boot.X - 6, boot.Y - 1), new Point(boot.X + 4, boot.Y - 1));
+    }
+
+    /// <summary>A rounded limb segment with an ink outline.</summary>
+    private static void Capsule(DrawingContext dc, Point from, Point to, double width, Color color)
+    {
+        dc.DrawLine(LimbPen(Ink, width + 2), from, to);
+        dc.DrawLine(LimbPen(color, width), from, to);
+    }
+
+    private static Pen LimbPen(Color color, double width)
+    {
+        if (!LimbPens.TryGetValue((color, width), out var pen))
         {
-            var x = 3 + i * 3.6;
-            var wave = amplitude * (i / 10.0) * Math.Sin(_time * 7 - i * 0.7);
-            var half = 3.2 - i * 0.15;
-            var y = -16.5 - i * 0.25 + wave;
-            top.Add(new Point(x, y - half));
-            bottom.Add(new Point(x, y + half));
+            pen = RoundPen(color, width);
+            LimbPens[(color, width)] = pen;
         }
 
-        bottom.Reverse();
-        dc.DrawGeometry(ScarfBrush, ScarfEdge, Polygon(top.Concat(bottom).ToArray()));
-        dc.DrawEllipse(ScarfBrush, ScarfEdge, new Point(4, -15.5), 3.4, 3);
+        return pen;
     }
 
-    private static void DrawLeg(DrawingContext dc, Point hip, Vector leg, Pen pen, bool back)
+    /// <summary>Where the elbow or knee is when the limb reaches from <paramref name="from"/> to <paramref name="to"/> (bend: +1 or -1).</summary>
+    private static Point Joint(Point from, Point to, double upper, double lower, double bend)
     {
-        var foot = hip + leg;
-        dc.DrawLine(LegOutline, hip, foot);
-        dc.DrawLine(pen, hip, foot);
-        var boot = new Point(foot.X + (back ? 3 : -2), foot.Y + 3.5);
-        dc.DrawRoundedRectangle(BootBrush, Outline, new Rect(boot.X - 8, boot.Y - 4.2, 16, 8.4), 3.2, 3.2);
-        dc.DrawLine(SolePen, new Point(boot.X - 7, boot.Y + 3), new Point(boot.X + 7, boot.Y + 3));
+        var d = to - from;
+        var length = Math.Clamp(d.Length, 1e-3, upper + lower - 0.01);
+        var cos = (upper * upper + length * length - lower * lower) / (2 * upper * length);
+        var angle = Math.Atan2(d.Y, d.X) + bend * Math.Acos(Math.Clamp(cos, -1, 1));
+        return new Point(from.X + upper * Math.Cos(angle), from.Y + upper * Math.Sin(angle));
     }
 
     private static void DrawCenteredText(DrawingContext dc, string text, Typeface font, double size, Brush brush, Point center, double dpi)
@@ -1219,12 +1311,6 @@ public sealed class SpacemanOverlay : FrameworkElement
         var dx = p.X - center.X;
         var dy = p.Y - center.Y;
         return new Point(center.X + dx * cos - dy * sin, center.Y + dx * sin + dy * cos);
-    }
-
-    private static Vector Rotate(Vector v, double degrees)
-    {
-        var rad = degrees * Math.PI / 180;
-        return new Vector(v.X * Math.Cos(rad) - v.Y * Math.Sin(rad), v.X * Math.Sin(rad) + v.Y * Math.Cos(rad));
     }
 
     private static Brush SolidOf(Brush brush)
@@ -1269,6 +1355,72 @@ public sealed class SpacemanOverlay : FrameworkElement
         return geometry;
     }
 
+    private static Point[] ArcPoints(Point center, double radiusX, double radiusY, double fromDegrees, double toDegrees, int steps = 20)
+    {
+        var points = new Point[steps + 1];
+        for (var i = 0; i <= steps; i++)
+        {
+            var a = (fromDegrees + (toDegrees - fromDegrees) * i / steps) * Math.PI / 180;
+            points[i] = new Point(center.X + radiusX * Math.Cos(a), center.Y + radiusY * Math.Sin(a));
+        }
+
+        return points;
+    }
+
+    private static Geometry Polyline(Point[] points)
+    {
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(points[0], false, false);
+            g.PolyLineTo(points.Skip(1).ToList(), true, true);
+        }
+
+        return geometry;
+    }
+
+    /// <summary>A path of straight lines (control point null) and quadratic curves.</summary>
+    private static Geometry Curve(Point start, bool closed, params (Point? Control, Point To)[] segments)
+    {
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(start, closed, closed);
+            foreach (var (control, to) in segments)
+            {
+                if (control is { } c)
+                {
+                    g.QuadraticBezierTo(c, to, true, true);
+                }
+                else
+                {
+                    g.LineTo(to, true, true);
+                }
+            }
+        }
+
+        return geometry;
+    }
+
+    private static Geometry Nozzle(double x) => FrozenGeometry(Polygon(
+        new Point(x - 3, 10.5), new Point(x + 3, 10.5), new Point(x + 2.2, 15.5), new Point(x - 2.2, 15.5)));
+
+    private static Color Rgb(uint rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+
+    private static Color Argb(uint argb) => Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
+
+    private static Brush Linear(Point start, Point end, params (double Offset, Color Color)[] stops)
+    {
+        var brush = new LinearGradientBrush { StartPoint = start, EndPoint = end };
+        foreach (var (offset, color) in stops)
+        {
+            brush.GradientStops.Add(new GradientStop(color, offset));
+        }
+
+        brush.Freeze();
+        return brush;
+    }
+
     private static Geometry FrozenGeometry(Geometry geometry)
     {
         geometry.Freeze();
@@ -1284,10 +1436,11 @@ public sealed class SpacemanOverlay : FrameworkElement
 
     private static Brush Solid(Color color) => Frozen(new SolidColorBrush(color));
 
-    private static Brush Frozen(Brush brush)
+    private static T Frozen<T>(T freezable)
+        where T : Freezable
     {
-        brush.Freeze();
-        return brush;
+        freezable.Freeze();
+        return freezable;
     }
 
     private static Pen FrozenPen(Color color, double thickness)
