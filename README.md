@@ -58,8 +58,8 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Bedienelemente kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Palette; Farben, Panels und Schaltflächen stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
 
 ### Der Spaceman auf der Speicherkarte
-- Gezeichnet mit weißem Helm, tiefblauem Visier (darin spiegelt sich der Mond), Antenne mit Indigo-Licht, weißen Handschuhen mit Indigo-Manschetten und Strohbesen.
-- Mit allem: pulsierende Aura, wehender Weltraum-Schal, ein Lichtstreif läuft über das Visier (darin funkeln Sterne), die Antenne sendet Funk-Ringe, zwei Mini-Sterne kreisen um den Helm, beim Schweben kleine Düsenflammen, der Besen sprüht Sternenstaub.
+- Gezeichnet mit Armen und Beinen, die an Ellbogen und Knien abknicken; Raumanzug mit Nähten, Gürtel mit leuchtender Schnalle, Brustgerät mit Pegelanzeige, Schlauch und Missions-Abzeichen; weißer Helm mit Stirnlampe und goldenem Visier (darin spiegeln sich Mond, Sterne und Horizont); Jetpack mit Antenne und zwei Düsen; Plasma-Besen mit Borsten von Cyan bis Magenta.
+- Mit allem: pulsierende Aura, Randlicht in Cyan und Magenta, ein Lichtstreif läuft über das Visier, die Antenne sendet Funk-Ringe, zwei Mini-Sterne kreisen um den Helm (auch dahinter), im Flug zwei Plasma-Düsenstrahlen und baumelnde Beine, durch den Besen laufen Plasma-Funken, er sprüht Sternenstaub.
 - Solange nichts gescannt ist, steht er auf der Mondoberfläche und fegt ein bisschen Mondstaub.
 - Er schwebt in einer Ecke der Speicherkarte und fliegt in die andere Ecke, wenn die Maus ihm zu nahe kommt; ab und zu fegt er ein bisschen.
 - Beim Fliegen zieht er eine Düsenspur; beim Scannen fliegt er mit Radarwellen über die Karte, darunter steht der Fortschritt.
