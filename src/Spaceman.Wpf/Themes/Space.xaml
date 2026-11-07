@@ -75,7 +75,7 @@
                                 <BlurEffect Radius="9" />
                             </Border.Effect>
                         </Border>
-                        <Border x:Name="Frame" Background="{StaticResource PanelBrush}" BorderThickness="1" CornerRadius="10">
+                        <Border Background="{StaticResource PanelBrush}" BorderThickness="1" CornerRadius="10">
                             <Border.BorderBrush>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                     <GradientStop Color="#E08A7CFF" Offset="0" />
@@ -83,6 +83,20 @@
                                     <GradientStop Color="#D04CD8F0" Offset="1" />
                                 </LinearGradientBrush>
                             </Border.BorderBrush>
+                            <Border.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <PointAnimation RepeatBehavior="Forever" AutoReverse="True"
+                                                            Storyboard.TargetProperty="(Border.BorderBrush).(LinearGradientBrush.StartPoint)"
+                                                            From="0,0" To="1,0" Duration="0:0:7" />
+                                            <PointAnimation RepeatBehavior="Forever" AutoReverse="True"
+                                                            Storyboard.TargetProperty="(Border.BorderBrush).(LinearGradientBrush.EndPoint)"
+                                                            From="1,1" To="0,1" Duration="0:0:7" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Border.Triggers>
                         </Border>
                         <Path HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" IsHitTestVisible="False"
                               Data="M 0,10 L 0,3 Q 0,0 3,0 L 10,0" Stroke="{StaticResource GlowBrush}" StrokeThickness="1.5" />
@@ -91,10 +105,20 @@
                         <DockPanel Margin="{TemplateBinding Padding}">
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,8">
                                 <Grid Width="10" Height="10" Margin="0,0,9,0" VerticalAlignment="Center">
-                                    <Ellipse x:Name="Halo" Fill="{StaticResource GlowBrush}" Opacity="0.35">
+                                    <Ellipse Fill="{StaticResource GlowBrush}" Opacity="0.35">
                                         <Ellipse.Effect>
                                             <BlurEffect Radius="4" />
                                         </Ellipse.Effect>
+                                        <Ellipse.Triggers>
+                                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" RepeatBehavior="Forever"
+                                                                         AutoReverse="True" From="0.15" To="0.75" Duration="0:0:1.8" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </Ellipse.Triggers>
                                     </Ellipse>
                                     <Ellipse Width="4.5" Height="4.5" Fill="{StaticResource GlowBrush}" />
                                 </Grid>
@@ -104,22 +128,6 @@
                             <ContentPresenter />
                         </DockPanel>
                     </Grid>
-                    <ControlTemplate.Triggers>
-                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                            <BeginStoryboard>
-                                <Storyboard>
-                                    <PointAnimation Storyboard.TargetName="Frame" RepeatBehavior="Forever" AutoReverse="True"
-                                                    Storyboard.TargetProperty="(Border.BorderBrush).(LinearGradientBrush.StartPoint)"
-                                                    From="0,0" To="1,0" Duration="0:0:7" />
-                                    <PointAnimation Storyboard.TargetName="Frame" RepeatBehavior="Forever" AutoReverse="True"
-                                                    Storyboard.TargetProperty="(Border.BorderBrush).(LinearGradientBrush.EndPoint)"
-                                                    From="1,1" To="0,1" Duration="0:0:7" />
-                                    <DoubleAnimation Storyboard.TargetName="Halo" Storyboard.TargetProperty="Opacity"
-                                                     RepeatBehavior="Forever" AutoReverse="True" From="0.15" To="0.75" Duration="0:0:1.8" />
-                                </Storyboard>
-                            </BeginStoryboard>
-                        </EventTrigger>
-                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -196,8 +204,19 @@
                             <Border.Effect>
                                 <DropShadowEffect Color="#8A7CFF" BlurRadius="16" ShadowDepth="0" Opacity="0.65" />
                             </Border.Effect>
+                            <Border.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation RepeatBehavior="Forever" AutoReverse="True"
+                                                             Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.BlurRadius)"
+                                                             From="10" To="22" Duration="0:0:1.6" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Border.Triggers>
                             <Grid>
-                                <Rectangle x:Name="Shine" IsHitTestVisible="False">
+                                <Rectangle IsHitTestVisible="False">
                                     <Rectangle.Fill>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                             <LinearGradientBrush.RelativeTransform>
@@ -208,6 +227,16 @@
                                             <GradientStop Color="#00FFFFFF" Offset="0.7" />
                                         </LinearGradientBrush>
                                     </Rectangle.Fill>
+                                    <Rectangle.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation RepeatBehavior="Forever" From="-1" To="1.6" Duration="0:0:3.2"
+                                                                     Storyboard.TargetProperty="(Rectangle.Fill).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Rectangle.Triggers>
                                 </Rectangle>
                                 <ContentPresenter Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -215,18 +244,6 @@
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                            <BeginStoryboard>
-                                <Storyboard>
-                                    <DoubleAnimation Storyboard.TargetName="Shine" RepeatBehavior="Forever"
-                                                     Storyboard.TargetProperty="(Rectangle.Fill).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)"
-                                                     From="-1" To="1.6" Duration="0:0:3.2" />
-                                    <DoubleAnimation Storyboard.TargetName="Bd" RepeatBehavior="Forever" AutoReverse="True"
-                                                     Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.BlurRadius)"
-                                                     From="10" To="22" Duration="0:0:1.6" />
-                                </Storyboard>
-                            </BeginStoryboard>
-                        </EventTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="#FFFFFF" />
                         </Trigger>

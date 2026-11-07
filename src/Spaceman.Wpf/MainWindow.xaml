@@ -146,7 +146,7 @@
                     <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                         <BeginStoryboard>
                             <Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Aurora" RepeatBehavior="Forever"
+                                <DoubleAnimation RepeatBehavior="Forever"
                                                  Storyboard.TargetProperty="(Rectangle.Fill).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)"
                                                  From="0" To="2" Duration="0:0:9" />
                             </Storyboard>
@@ -231,7 +231,7 @@
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Wordmark" RepeatBehavior="Forever"
+                                            <DoubleAnimation RepeatBehavior="Forever"
                                                              Storyboard.TargetProperty="(TextBlock.Foreground).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)"
                                                              From="0" To="2" Duration="0:0:6" />
                                         </Storyboard>
