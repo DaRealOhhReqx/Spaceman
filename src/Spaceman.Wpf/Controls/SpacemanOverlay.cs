@@ -123,6 +123,24 @@ public sealed class SpacemanOverlay : FrameworkElement
     private static readonly Brush FreedBrush = Solid(Color.FromRgb(0x5B, 0xC8, 0xA0));
     private static readonly Brush TextShadow = Solid(Color.FromArgb(200, 0, 0, 0));
     private static readonly Brush DustBrush = Solid(Color.FromRgb(0xD6, 0xD3, 0xCC));
+    private static readonly Brush AuraBrush = Frozen(new RadialGradientBrush(
+        new GradientStopCollection
+        {
+            new GradientStop(Color.FromArgb(0x50, 0x4C, 0xD8, 0xF0), 0.0),
+            new GradientStop(Color.FromArgb(0x28, 0x8A, 0x7C, 0xFF), 0.55),
+            new GradientStop(Color.FromArgb(0x00, 0xD4, 0x6B, 0xF0), 1.0),
+        }));
+
+    private static readonly Brush OrbiterGlow = Frozen(new RadialGradientBrush(
+        Color.FromArgb(0xB0, 0x4C, 0xD8, 0xF0), Color.FromArgb(0, 0x4C, 0xD8, 0xF0)));
+
+    private static readonly Brush ScarfBrush = Frozen(new LinearGradientBrush(
+        Color.FromRgb(0xE0, 0x5C, 0xD0), Color.FromRgb(0x8A, 0x7C, 0xFF), 0));
+
+    private static readonly Brush VisorBand = Solid(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush VisorStar = Solid(Color.FromRgb(0xF4, 0xF6, 0xFF));
+    private static readonly Pen ScarfEdge = FrozenPen(Color.FromArgb(0xB0, 0x1B, 0x21, 0x40), 0.8);
+
     private static readonly Brush TrailBrush = Solid(Color.FromRgb(0x4C, 0xD8, 0xF0));
     private static readonly Brush SparkBrush = Solid(Color.FromRgb(0xF0, 0xF6, 0xFF));
     private static readonly Pen GhostEdge = FrozenPen(Color.FromArgb(170, 0x8E, 0x97, 0xFF), 1);
@@ -482,6 +500,11 @@ public sealed class SpacemanOverlay : FrameworkElement
         }
 
         _facing = _leftCorner ? -1 : 1;
+        _flame = Math.Max(_flame, 0.45);
+        if (!reduced && _random.NextDouble() < dt * 12)
+        {
+            SpawnTrail(FigureMatrix(s).Transform(new Point(17, 20)), s * 0.7);
+        }
         var bob = reduced ? 0 : Math.Sin(_time * 2 * Math.PI / 2.8) * 3.5 * s;
         _pos = new Point(home.X, home.Y + bob);
         _tilt = reduced ? 0 : 3 * Math.Sin(_time * 2 * Math.PI / 3.7);
@@ -574,7 +597,7 @@ public sealed class SpacemanOverlay : FrameworkElement
                 var count = Poisson(dt * 150);
                 for (var i = 0; i < count; i++)
                 {
-                    SpawnDust(tip, _random.NextDouble() < 0.55 ? color : _random.NextDouble() < 0.8 ? DustBrush : SparkBrush, s, 1);
+                    SpawnDust(tip, _random.NextDouble() < 0.45 ? color : _random.NextDouble() < 0.6 ? DustBrush : _random.NextDouble() < 0.5 ? SparkBrush : TrailBrush, s, 1);
                 }
 
                 if (t >= 1)
@@ -1009,6 +1032,12 @@ public sealed class SpacemanOverlay : FrameworkElement
 
     private void DrawFigure(DrawingContext dc, double scale)
     {
+        // a soft cosmic aura, breathing
+        var chest = FigureMatrix(scale).Transform(new Point(2, -14));
+        dc.PushOpacity(0.55 + 0.35 * Math.Sin(_time * 2.1));
+        dc.DrawEllipse(AuraBrush, null, chest, 66 * scale, 66 * scale);
+        dc.Pop();
+
         dc.PushTransform(new MatrixTransform(FigureMatrix(scale)));
 
         // soft shadow on the ground while he stands
@@ -1044,6 +1073,7 @@ public sealed class SpacemanOverlay : FrameworkElement
         dc.DrawGeometry(PackBrush, Outline, Backpack);
         dc.DrawLine(VentPen, new Point(13, -6), new Point(21, -6));
         dc.DrawLine(VentPen, new Point(13, -2), new Point(21, -2));
+        DrawScarf(dc);
 
         // legs dangle a little while flying
         var swing = _flying || IsScanning ? 10 * Math.Sin(_time * 7) : 0;
@@ -1068,6 +1098,12 @@ public sealed class SpacemanOverlay : FrameworkElement
         dc.DrawLine(AntennaPen, new Point(14, -49), new Point(19, -59));
         dc.DrawEllipse(AntennaGlow, null, new Point(19, -60), 3.6, 3.6);
         dc.DrawEllipse(LedBrushes[0], null, new Point(19, -60), 1.9, 1.9);
+        for (var k = 0; k < 2; k++)
+        {
+            var ping = (_time / 1.6 + k * 0.5) % 1.0;
+            var pingPen = new Pen(new SolidColorBrush(Color.FromArgb((byte)(200 * (1 - ping)), 0x4C, 0xD8, 0xF0)), 0.8);
+            dc.DrawEllipse(null, pingPen, new Point(19, -60), 2.5 + 9 * ping, 2.5 + 9 * ping);
+        }
         dc.DrawGeometry(HelmetBrush, Outline, Helmet);
         dc.DrawGeometry(RimBrush, Outline, VisorRim);
         dc.DrawGeometry(GlassBrush, null, Glass);
@@ -1075,6 +1111,18 @@ public sealed class SpacemanOverlay : FrameworkElement
         dc.DrawEllipse(CraterBrush, null, new Point(1.5, -30.3), 0.8, 0.8);
         dc.DrawEllipse(CraterBrush, null, new Point(3.6, -28.4), 0.6, 0.6);
         dc.DrawGeometry(null, ShinePen, VisorShine);
+        dc.PushClip(Glass);
+        var band = -26 + (_time * 14 % 52);
+        dc.DrawGeometry(VisorBand, null, Polygon(
+            new Point(band, -48), new Point(band + 5, -48), new Point(band - 5, -20), new Point(band - 10, -20)));
+        foreach (var (sx, sy, sr, sp) in new[] { (-11.0, -37.0, 0.7, 0.0), (-3.0, -41.0, 0.55, 1.7), (-14.0, -30.5, 0.5, 3.1) })
+        {
+            dc.PushOpacity(0.45 + 0.55 * (0.5 + 0.5 * Math.Sin(_time * 3 + sp)));
+            dc.DrawEllipse(VisorStar, null, new Point(sx, sy), sr, sr);
+            dc.Pop();
+        }
+
+        dc.Pop();
 
         // the broom, swinging around the hands
         dc.PushTransform(new RotateTransform(_broomAngle, Pivot.X, Pivot.Y));
@@ -1097,7 +1145,36 @@ public sealed class SpacemanOverlay : FrameworkElement
         dc.DrawEllipse(CuffBrush, Outline, Rotate(FrontCuff, Pivot, _broomAngle), 4.6, 4.6);
         dc.DrawEllipse(GloveBrush, Outline, frontGlove, 4.6, 4.6);
 
+        for (var k = 0; k < 2; k++)
+        {
+            var a = _time * 2.2 + k * Math.PI;
+            var orbiter = Rotate(new Point(2 + 31 * Math.Cos(a), -34 + 9 * Math.Sin(a)), new Point(2, -34), -15);
+            dc.DrawEllipse(OrbiterGlow, null, orbiter, 4.5, 4.5);
+            dc.DrawEllipse(VisorStar, null, orbiter, 1.3, 1.3);
+        }
+
         dc.Pop();
+    }
+
+    /// <summary>A space scarf from the neck, waving behind him (more when he flies).</summary>
+    private void DrawScarf(DrawingContext dc)
+    {
+        var amplitude = _flying || IsScanning ? 4.5 : 2.2;
+        var top = new List<Point>();
+        var bottom = new List<Point>();
+        for (var i = 0; i <= 10; i++)
+        {
+            var x = 3 + i * 3.6;
+            var wave = amplitude * (i / 10.0) * Math.Sin(_time * 7 - i * 0.7);
+            var half = 3.2 - i * 0.15;
+            var y = -16.5 - i * 0.25 + wave;
+            top.Add(new Point(x, y - half));
+            bottom.Add(new Point(x, y + half));
+        }
+
+        bottom.Reverse();
+        dc.DrawGeometry(ScarfBrush, ScarfEdge, Polygon(top.Concat(bottom).ToArray()));
+        dc.DrawEllipse(ScarfBrush, ScarfEdge, new Point(4, -15.5), 3.4, 3);
     }
 
     private static void DrawLeg(DrawingContext dc, Point hip, Vector leg, Pen pen, bool back)
