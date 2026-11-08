@@ -58,8 +58,9 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Bedienelemente kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Palette; Farben, Panels und Schaltflächen stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
 
 ### Der Spaceman auf der Speicherkarte
-- Realistisch gezeichnet: echter Raumanzug (harter Oberkörper mit Kontrollmodul, Lebenserhaltungs-Rucksack mit Düsen, Missions-Abzeichen, rote Kommandanten-Streifen, Stiefel, Handschuhe), Helm mit EVA-Lampe und goldenem Visier, in dem sich der schwarze Himmel mit Sternen, die helle Mondoberfläche und die Sonne spiegeln; Holzbesen mit einzelnen Strohhalmen.
-- Licht von vorne oben: Arme und Beine sind wie Zylinder schattiert (hell zum Licht, dunkel dahinter, blaues Randlicht), weiche Kontaktschatten unter dem Helm und am Boden, Stofffalten an Knien, Ellbogen und Bauch.
+- Als Chibi-Astronaut (großer Helm, runder Körper, kurze Arme und Beine), aber realistisch gezeichnet wie eine kleine Sammelfigur: Raumanzug mit Kontrollmodul, Missions-Abzeichen, rotem Streifen und Gürtel mit goldener Schnalle, Rucksack mit blinkender Antenne und Düsen, dicke Stiefel, Fäustlinge, Helm mit Seitenlampe.
+- Goldvisier im Metallrahmen: darin spiegeln sich der schwarze Himmel mit funkelnden Sternen und der Erde, die helle Mondoberfläche und die Sonne.
+- Licht von vorne oben: Arme und Beine wie Zylinder schattiert, blaues Randlicht, weiche Schatten unter dem Helm und am Boden; Holzbesen mit einzelnen Strohhalmen.
 - Comic-Effekte: beim Wegfegen ploppt „SWUSCH!“ über dem Besen auf, danach eine Sprechblase „SAUBER!“ mit dem freigeräumten Platz; im Flug Düsenstrahlen aus dem Rucksack und baumelnde Beine, der Besen sprüht Sternenstaub.
 - Solange nichts gescannt ist, steht er auf der Mondoberfläche und fegt ein bisschen Mondstaub.
 - Er schwebt in einer Ecke der Speicherkarte und fliegt in die andere Ecke, wenn die Maus ihm zu nahe kommt; ab und zu fegt er ein bisschen.
