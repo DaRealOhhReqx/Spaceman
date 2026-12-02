@@ -117,16 +117,23 @@ jobs:
           if (Test-Path $exe) { throw 'The uninstaller left Spaceman.exe behind' }
           Write-Host 'Install, self-test and uninstall worked.'
 
-      - name: Publish the release (only for tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish the release (tags v* and the branch "release")
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $tag = $env:GITHUB_REF_NAME
+          if (-not $tag.StartsWith('v')) { $tag = 'v' + ([xml](Get-Content 'Directory.Build.props')).Project.PropertyGroup.Version }
           $setup = (Get-ChildItem 'installer\output\Spaceman-Setup-*.exe' | Select-Object -First 1).FullName
           $portable = Join-Path $env:RUNNER_TEMP 'Spaceman-portable.exe'
           Copy-Item 'publish\Spaceman.exe' $portable
-          gh release create $env:GITHUB_REF_NAME $setup $portable --repo $env:GITHUB_REPOSITORY --title "Spaceman $env:GITHUB_REF_NAME" --notes-file '.github\release-notes.md'
-          if ($LASTEXITCODE -ne 0) { throw 'Creating the release failed' }
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $setup $portable --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+            gh release create $tag $setup $portable --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Spaceman $tag" --notes-file '.github\release-notes.md'
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the release failed' }
 
       - uses: actions/upload-artifact@v4
         continue-on-error: true
