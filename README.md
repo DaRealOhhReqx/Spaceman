@@ -48,7 +48,7 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Für manche Dateien sind Administratorrechte nötig: „Als Administrator neu starten“ in der Werkzeugleiste. (Dann sind verbundene Netzlaufwerke wie `Z:` nicht sichtbar, UNC-Pfade schon.)
 
 ### Design
-- Die volle Show: Indigo-Schwarz mit drei Nebeln (Indigo, Magenta, Türkis), einer fernen Spiralgalaxie, dichtem Sternenfeld, einem leuchtenden **Mond** oben rechts (scheint durch die Glas-Kopfzeile) und einem Planeten mit blauer Atmosphäre unten rechts.
+- Die volle Show: Indigo-Schwarz mit drei Nebeln (Indigo, Magenta, Türkis), einer fernen Spiralgalaxie, dichtem Sternenfeld, einem leuchtenden **Mond** oben rechts (viele Krater mit Licht und Schatten, heller Lichtrand, weiche Schattengrenze, pulsierende Korona, ein kleiner Satellit umkreist ihn; scheint durch die Glas-Kopfzeile) und einem Planeten mit blauer Atmosphäre unten rechts.
 - In Bewegung: funkelnde Sterne, Sternschnuppen, ein Satellit mit rotem Blinklicht, langsam treibender Mondstaub (24 Bilder pro Sekunde auf einer kleinen eigenen Ebene; aus bei minimiertem Fenster oder wenn Windows-Animationen aus sind).
 - Glas-Panels mit weichem Leuchten, einem langsam um den Rand wandernden Lichtverlauf, leuchtenden Eckwinkeln und gesperrten Titeln mit pulsierendem Punkt.
 - Kopfzeile: schwebendes Logo mit kreisendem Mond, schimmernder „S P A C E M A N“-Schriftzug, fließende Polarlicht-Linie; **eine Zeile** statt einer Wand aus Schaltflächen (Pfad, Durchsuchen, Netzwerk, **Scannen** mit Scan-Optionen, Abbrechen nur beim Scan; Menüs **Datei** und **Einstellungen**).
@@ -58,7 +58,10 @@ Festplatten-Analyse-Tool für Windows (C# / .NET 8 / WPF): zeigt, wo der Platz g
 - Bedienelemente kommen von ModernWpfUI (MIT-Lizenz) in einer dunklen Palette; Farben, Panels und Schaltflächen stehen in `src/Spaceman.Wpf/Themes/Space.xaml`.
 
 ### Der Spaceman auf der Speicherkarte
-- Gezeichnet mit weißem Helm, tiefblauem Visier (darin spiegelt sich der Mond), Antenne mit Indigo-Licht, weißen Handschuhen mit Indigo-Manschetten und Strohbesen.
+- Als Chibi-Astronaut (großer Helm, runder Körper, kurze Arme und Beine), aber realistisch gezeichnet wie eine kleine Sammelfigur: Raumanzug mit Kontrollmodul, Missions-Abzeichen, rotem Streifen und Gürtel mit goldener Schnalle, Rucksack mit blinkender Antenne und Düsen, dicke Stiefel, Fäustlinge, Helm mit Seitenlampe.
+- Goldvisier im Metallrahmen: darin spiegeln sich der schwarze Himmel mit funkelnden Sternen und der Erde, die helle Mondoberfläche und die Sonne.
+- Licht von vorne oben: Arme und Beine wie Zylinder schattiert, blaues Randlicht, weiche Schatten unter dem Helm und am Boden; Holzbesen mit einzelnen Strohhalmen.
+- Comic-Effekte: beim Wegfegen ploppt „SWUSCH!“ über dem Besen auf, danach eine Sprechblase „SAUBER!“ mit dem freigeräumten Platz; im Flug Düsenstrahlen aus dem Rucksack und baumelnde Beine, der Besen sprüht Sternenstaub.
 - Solange nichts gescannt ist, steht er auf der Mondoberfläche und fegt ein bisschen Mondstaub.
 - Er schwebt in einer Ecke der Speicherkarte und fliegt in die andere Ecke, wenn die Maus ihm zu nahe kommt; ab und zu fegt er ein bisschen.
 - Beim Fliegen zieht er eine Düsenspur; beim Scannen fliegt er mit Radarwellen über die Karte, darunter steht der Fortschritt.

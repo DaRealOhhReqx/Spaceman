@@ -3,8 +3,12 @@ name: build
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write   # a pushed tag v* publishes a release
 
 jobs:
   build:
@@ -113,13 +117,33 @@ jobs:
           if (Test-Path $exe) { throw 'The uninstaller left Spaceman.exe behind' }
           Write-Host 'Install, self-test and uninstall worked.'
 
+      - name: Publish the release (tags v* and the branch "release")
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if (-not $tag.StartsWith('v')) { $tag = 'v' + ([xml](Get-Content 'Directory.Build.props')).Project.PropertyGroup.Version }
+          $setup = (Get-ChildItem 'installer\output\Spaceman-Setup-*.exe' | Select-Object -First 1).FullName
+          $portable = Join-Path $env:RUNNER_TEMP 'Spaceman-portable.exe'
+          Copy-Item 'publish\Spaceman.exe' $portable
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $setup $portable --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+            gh release create $tag $setup $portable --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Spaceman $tag" --notes-file '.github\release-notes.md'
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the release failed' }
+
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Spaceman-Setup
           path: installer/output/Spaceman-Setup-*.exe
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: selftest-output
@@ -129,12 +153,14 @@ jobs:
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Spaceman-win-x64
           path: publish/Spaceman.exe
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: sample-reports
@@ -144,6 +170,7 @@ jobs:
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: ui-screenshots
@@ -151,6 +178,7 @@ jobs:
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: test-results
