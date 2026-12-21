@@ -1,6 +1,6 @@
 ; Installer for Spaceman (Inno Setup 6). Built by the GitHub workflow:
 ;   ISCC.exe /DAppVersion=1.2.3 installer\Spaceman.iss
-; The program file is expected in ..\publish\Spaceman.exe (single-file, self-contained).
+; The program is expected in ..\publish-app (self-contained folder publish, every assembly as its own file).
 
 #define AppName "Spaceman"
 #ifndef AppVersion
@@ -36,7 +36,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\publish\Spaceman.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\publish-app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\Spaceman.exe"

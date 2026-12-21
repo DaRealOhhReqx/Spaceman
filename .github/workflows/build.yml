@@ -65,10 +65,28 @@ jobs:
             Write-Host "END-SHOT $name"
           }
 
-      - name: Publish (single-file, self-contained)
+      # The installer installs a normal self-contained folder (every assembly as its own file).
+      - name: Publish (folder, self-contained) for the installer
+        run: dotnet publish src/Spaceman.Wpf -c Release -r win-x64 --self-contained true -o publish-app
+
+      # The portable exe is one file; it unpacks everything on first start, so no part is read lazily from the bundle.
+      - name: Publish (single-file, self-contained) for the portable exe
         run: >
           dotnet publish src/Spaceman.Wpf -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -o publish
+
+      # Diagnosis: the single-file exe as released in 0.1.0 (assemblies read from the bundle). Does not fail the build.
+      - name: Self-test of the 0.1.0-style single-file exe (diagnosis only)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          dotnet publish src/Spaceman.Wpf -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish-old | Out-Null
+          Write-Host ('Accessibility.dll in the folder publish: ' + (Test-Path 'publish-app\Accessibility.dll'))
+          Write-Host ('System.Diagnostics.Tracing.dll in the folder publish: ' + (Test-Path 'publish-app\System.Diagnostics.Tracing.dll'))
+          $out = Join-Path $env:RUNNER_TEMP 'selftest-old'
+          $process = Start-Process -FilePath 'publish-old\Spaceman.exe' -ArgumentList '--selftest', $out -Wait -PassThru
+          $report = Join-Path $out 'selftest.txt'
+          if (Test-Path $report) { Get-Content $report | Select-Object -First 12 } else { Write-Host 'No selftest.txt was written' }
 
       # The tests run against the normal build output. This runs the published single-file exe itself,
       # where SQLite and the PDF library are bundled into the file.
