@@ -59,12 +59,7 @@ public sealed class StarField : FrameworkElement
     private static readonly Star[] Stars = MakeStars(900, 20251105);
     private static readonly Star[] Twinklers = MakeStars(70, 4711);
 
-    private static readonly Crater[] Craters =
-    {
-        new(-0.38, -0.30, 0.16), new(0.22, -0.45, 0.10), new(0.30, 0.10, 0.20), new(-0.10, 0.42, 0.12),
-        new(-0.50, 0.15, 0.08), new(0.05, -0.05, 0.07), new(0.55, -0.15, 0.06), new(-0.22, -0.62, 0.05),
-        new(0.42, 0.48, 0.07), new(-0.62, -0.08, 0.05),
-    };
+    private static readonly Crater[] Craters = MakeCraters(30);
 
     private static readonly Brush MoonHalo = Frozen(new RadialGradientBrush(
         new GradientStopCollection
@@ -85,15 +80,26 @@ public sealed class StarField : FrameworkElement
         GradientOrigin = new Point(0.35, 0.3),
     });
 
-    private static readonly Brush Mare = Frozen(new SolidColorBrush(Color.FromArgb(0x55, 0x80, 0x86, 0x9C)));
-    private static readonly Brush CraterFloor = Frozen(new SolidColorBrush(Color.FromArgb(0x70, 0x92, 0x97, 0xAA)));
-    private static readonly Pen CraterRim = FrozenPen(Color.FromArgb(0x80, 0xF2, 0xF3, 0xF8), 0.9);
+    private static readonly Brush Mare = Frozen(new RadialGradientBrush(
+        Color.FromArgb(0x70, 0x78, 0x7E, 0x96), Color.FromArgb(0x00, 0x78, 0x7E, 0x96)));
+    private static readonly Brush CraterFloor = Frozen(new SolidColorBrush(Color.FromArgb(0x60, 0x80, 0x86, 0x9C)));
+    private static readonly Brush CraterLight = Frozen(new SolidColorBrush(Color.FromArgb(0x55, 0xFA, 0xFB, 0xFF)));
+    private static readonly Pen CraterRim = FrozenPen(Color.FromArgb(0x70, 0xF2, 0xF3, 0xF8), 0.7);
+    private static readonly Brush Corona = Frozen(new RadialGradientBrush(
+        new GradientStopCollection
+        {
+            new GradientStop(Color.FromArgb(0x00, 0xC8, 0xCE, 0xFF), 0.55),
+            new GradientStop(Color.FromArgb(0x70, 0xC8, 0xCE, 0xFF), 0.62),
+            new GradientStop(Color.FromArgb(0x30, 0x8A, 0x7C, 0xFF), 0.75),
+            new GradientStop(Color.FromArgb(0x00, 0x4C, 0xD8, 0xF0), 1.0),
+        }));
+    private static readonly Pen RimLight = FrozenPen(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF), 2.2);
 
     private static readonly Brush MoonNight = Frozen(new RadialGradientBrush(
         new GradientStopCollection
         {
-            new GradientStop(Color.FromArgb(0xF0, 0x08, 0x0A, 0x1C), 0.0),
-            new GradientStop(Color.FromArgb(0xD0, 0x08, 0x0A, 0x1C), 0.7),
+            new GradientStop(Color.FromArgb(0xE0, 0x08, 0x0A, 0x1C), 0.0),
+            new GradientStop(Color.FromArgb(0xA0, 0x08, 0x0A, 0x1C), 0.78),
             new GradientStop(Color.FromArgb(0x00, 0x08, 0x0A, 0x1C), 1.0),
         }));
 
@@ -126,6 +132,9 @@ public sealed class StarField : FrameworkElement
     private readonly record struct Star(double X, double Y, double Radius, int Brush, bool Sparkle);
 
     private readonly record struct Crater(double X, double Y, double Radius);
+
+    /// <summary>Where the moon is: upper right, so it shows through the glass header.</summary>
+    private static (Point Center, double Radius) MoonPlace(double width) => (new Point(width - 140, 64), 80);
 
     private readonly record struct Mote(double X, double Y, double SpeedX, double SpeedY, double Size, double Alpha, double Phase);
 
@@ -171,7 +180,8 @@ public sealed class StarField : FrameworkElement
             dc.DrawEllipse(StarBrushes[star.Brush], null, at, star.Radius, star.Radius);
         }
 
-        DrawMoon(dc, new Point(width - 150, 62), 104);
+        var (moonCenter, moonRadius) = MoonPlace(width);
+        DrawMoon(dc, moonCenter, moonRadius);
 
         var radius = Math.Max(width, height) * 0.62;
         var center = new Point(width * 1.02, height + radius * 0.62);
@@ -189,24 +199,61 @@ public sealed class StarField : FrameworkElement
         dc.Pop();
     }
 
-    /// <summary>The moon: a wide glowing halo, grey disc with maria and craters, the night side on the lower left.</summary>
+    /// <summary>
+    /// The moon: wide glow, a bright disc with soft maria, many craters lit from the upper right, a bright rim on the
+    /// lit edge and a narrow, soft night side on the lower left.
+    /// </summary>
     private static void DrawMoon(DrawingContext dc, Point center, double radius)
     {
-        dc.DrawEllipse(MoonHalo, null, center, radius * 2.1, radius * 2.1);
+        dc.DrawEllipse(MoonHalo, null, center, radius * 2.3, radius * 2.3);
         dc.PushClip(new EllipseGeometry(center, radius, radius));
         dc.DrawEllipse(MoonDisc, null, center, radius, radius);
-        dc.DrawEllipse(Mare, null, new Point(center.X - radius * 0.25, center.Y - radius * 0.1), radius * 0.42, radius * 0.3);
-        dc.DrawEllipse(Mare, null, new Point(center.X + radius * 0.2, center.Y + radius * 0.3), radius * 0.3, radius * 0.22);
+        foreach (var (mx, my, mr) in new[] { (-0.3, -0.15, 0.5), (0.15, 0.35, 0.38), (0.35, -0.35, 0.28), (-0.45, 0.4, 0.25) })
+        {
+            dc.DrawEllipse(Mare, null, new Point(center.X + mx * radius, center.Y + my * radius), mr * radius, mr * radius * 0.8);
+        }
+
         foreach (var crater in Craters)
         {
             var at = new Point(center.X + crater.X * radius, center.Y + crater.Y * radius);
             var r = crater.Radius * radius;
             dc.DrawEllipse(CraterFloor, null, at, r, r);
-            dc.DrawEllipse(null, CraterRim, new Point(at.X + r * 0.12, at.Y + r * 0.12), r, r);
+            dc.DrawEllipse(CraterLight, null, new Point(at.X - r * 0.25, at.Y + r * 0.25), r * 0.6, r * 0.6);
+            dc.DrawEllipse(null, CraterRim, new Point(at.X + r * 0.1, at.Y - r * 0.1), r, r);
         }
 
-        dc.DrawEllipse(MoonNight, null, new Point(center.X - radius * 0.95, center.Y + radius * 0.55), radius * 1.35, radius * 1.35);
+        dc.DrawEllipse(MoonNight, null, new Point(center.X - radius * 1.3, center.Y + radius * 0.85), radius * 1.3, radius * 1.3);
         dc.Pop();
+
+        // bright rim on the lit (upper right) edge
+        var rim = new StreamGeometry();
+        using (var g = rim.Open())
+        {
+            g.BeginFigure(new Point(center.X - radius * 0.2, center.Y - radius * 0.98), false, false);
+            g.ArcTo(new Point(center.X + radius * 0.85, center.Y + radius * 0.52), new Size(radius - 1, radius - 1), 0, false,
+                SweepDirection.Clockwise, true, true);
+        }
+
+        rim.Freeze();
+        dc.DrawGeometry(null, RimLight, rim);
+    }
+
+    private static Crater[] MakeCraters(int count)
+    {
+        var random = new Random(1969);
+        var craters = new List<Crater>();
+        while (craters.Count < count)
+        {
+            var x = random.NextDouble() * 2 - 1;
+            var y = random.NextDouble() * 2 - 1;
+            var r = 0.03 + Math.Pow(random.NextDouble(), 2.2) * 0.13;
+            if (Math.Sqrt(x * x + y * y) + r < 0.97)
+            {
+                craters.Add(new Crater(x, y, r));
+            }
+        }
+
+        return craters.ToArray();
     }
 
     private void Subscribe(bool on)
@@ -259,6 +306,7 @@ public sealed class StarField : FrameworkElement
                 dc.Pop();
             }
 
+            DrawMoonLife(dc, now, width);
             DrawMoonDust(dc, now, width, height);
             DrawSatellite(dc, now, width, height);
             DrawShootingStar(dc, now, width, height);
@@ -289,6 +337,36 @@ public sealed class StarField : FrameworkElement
             dc.PushOpacity(mote.Alpha * (0.7 + 0.3 * Math.Sin(now * 0.8 + mote.Phase)));
             dc.DrawEllipse(DustBrush, null, new Point(x, y), mote.Size, mote.Size);
             dc.Pop();
+        }
+    }
+
+    /// <summary>The moon's corona breathes, and a little probe circles it (hidden while behind the moon).</summary>
+    private static void DrawMoonLife(DrawingContext dc, double now, double width)
+    {
+        var (center, radius) = MoonPlace(width);
+        dc.PushOpacity(0.45 + 0.35 * Math.Sin(now * 0.9));
+        dc.DrawEllipse(Corona, null, center, radius * 1.65, radius * 1.65);
+        dc.Pop();
+
+        var angle = now * 0.45;
+        var local = new Point(Math.Cos(angle) * radius * 1.45, Math.Sin(angle) * radius * 0.32);
+        var tilt = -14 * Math.PI / 180;
+        var at = new Point(
+            center.X + local.X * Math.Cos(tilt) - local.Y * Math.Sin(tilt),
+            center.Y + local.X * Math.Sin(tilt) + local.Y * Math.Cos(tilt));
+        var behind = Math.Sin(angle) < 0 && (at - center).Length < radius;
+        if (behind)
+        {
+            return;
+        }
+
+        dc.DrawRectangle(SatellitePanel, null, new Rect(at.X - 7, at.Y - 1.1, 4.5, 2.2));
+        dc.DrawRectangle(SatellitePanel, null, new Rect(at.X + 2.5, at.Y - 1.1, 4.5, 2.2));
+        dc.DrawRectangle(SatelliteBody, null, new Rect(at.X - 2, at.Y - 1.6, 4, 3.2));
+        if (now % 1.1 < 0.2)
+        {
+            dc.DrawEllipse(BlinkGlow, null, new Point(at.X, at.Y - 2.2), 4.5, 4.5);
+            dc.DrawEllipse(BlinkRed, null, new Point(at.X, at.Y - 2.2), 1, 1);
         }
     }
 

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Text;
 using Spaceman.Core.Analysis;
 using Spaceman.Core.Duplicates;
@@ -58,6 +59,17 @@ internal static class SelfTest
             Console.Error.WriteLine(ex.Message);
             return 2;
         }
+
+        // Framework parts WPF only loads later: Accessibility when a menu or popup opens while an accessibility
+        // client is active, the tracing assembly when the program shuts down. They must be loadable from the package.
+        Check("framework assemblies loaded on demand", () =>
+        {
+            foreach (var name in new[] { "Accessibility", "System.Diagnostics.Tracing", "UIAutomationProvider", "UIAutomationTypes", "UIAutomationClient" })
+            {
+                var assembly = Assembly.Load(new AssemblyName(name));
+                Require(assembly.GetName().Name == name, "loaded " + assembly.FullName + " for " + name);
+            }
+        });
 
         var data = Path.Combine(outputDirectory, "data");
         ScanResult? scan = null;

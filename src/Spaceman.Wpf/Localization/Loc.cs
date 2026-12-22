@@ -33,6 +33,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["MapEmptyHint"] = ("Laufwerk oder Ordner wählen und auf „Scannen“ klicken.", "Choose a drive or folder and click “Scan”."),
         ["MapScanning"] = ("Spaceman scannt …", "Spaceman is scanning …"),
         ["SweepFreed"] = ("{0} weggeräumt", "{0} swept away"),
+        ["SweepClean"] = ("SAUBER!", "CLEAN!"),
+        ["SweepSwoosh"] = ("SWUSCH!", "SWOOSH!"),
         ["Deleting"] = ("Räume auf … {0} Dateien", "Cleaning up … {0} files"),
         ["Errors"] = ("Fehler", "Errors"),
         ["Up"] = ("Eine Ebene hoch", "Up one level"),

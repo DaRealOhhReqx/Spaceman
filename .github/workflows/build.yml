@@ -3,8 +3,12 @@ name: build
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write   # a pushed tag v* publishes a release
 
 jobs:
   build:
@@ -61,10 +65,28 @@ jobs:
             Write-Host "END-SHOT $name"
           }
 
-      - name: Publish (single-file, self-contained)
+      # The installer installs a normal self-contained folder (every assembly as its own file).
+      - name: Publish (folder, self-contained) for the installer
+        run: dotnet publish src/Spaceman.Wpf -c Release -r win-x64 --self-contained true -o publish-app
+
+      # The portable exe is one file; it unpacks everything on first start, so no part is read lazily from the bundle.
+      - name: Publish (single-file, self-contained) for the portable exe
         run: >
           dotnet publish src/Spaceman.Wpf -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -o publish
+
+      # Diagnosis: the single-file exe as released in 0.1.0 (assemblies read from the bundle). Does not fail the build.
+      - name: Self-test of the 0.1.0-style single-file exe (diagnosis only)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          dotnet publish src/Spaceman.Wpf -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish-old | Out-Null
+          Write-Host ('Accessibility.dll in the folder publish: ' + (Test-Path 'publish-app\Accessibility.dll'))
+          Write-Host ('System.Diagnostics.Tracing.dll in the folder publish: ' + (Test-Path 'publish-app\System.Diagnostics.Tracing.dll'))
+          $out = Join-Path $env:RUNNER_TEMP 'selftest-old'
+          $process = Start-Process -FilePath 'publish-old\Spaceman.exe' -ArgumentList '--selftest', $out -Wait -PassThru
+          $report = Join-Path $out 'selftest.txt'
+          if (Test-Path $report) { Get-Content $report | Select-Object -First 12 } else { Write-Host 'No selftest.txt was written' }
 
       # The tests run against the normal build output. This runs the published single-file exe itself,
       # where SQLite and the PDF library are bundled into the file.
@@ -113,13 +135,33 @@ jobs:
           if (Test-Path $exe) { throw 'The uninstaller left Spaceman.exe behind' }
           Write-Host 'Install, self-test and uninstall worked.'
 
+      - name: Publish the release (tags v* and the branch "release")
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if (-not $tag.StartsWith('v')) { $tag = 'v' + ([xml](Get-Content 'Directory.Build.props')).Project.PropertyGroup.Version }
+          $setup = (Get-ChildItem 'installer\output\Spaceman-Setup-*.exe' | Select-Object -First 1).FullName
+          $portable = Join-Path $env:RUNNER_TEMP 'Spaceman-portable.exe'
+          Copy-Item 'publish\Spaceman.exe' $portable
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $setup $portable --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+            gh release create $tag $setup $portable --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Spaceman $tag" --notes-file '.github\release-notes.md'
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the release failed' }
+
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Spaceman-Setup
           path: installer/output/Spaceman-Setup-*.exe
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: selftest-output
@@ -129,12 +171,14 @@ jobs:
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Spaceman-win-x64
           path: publish/Spaceman.exe
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: sample-reports
@@ -144,6 +188,7 @@ jobs:
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: ui-screenshots
@@ -151,6 +196,7 @@ jobs:
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: test-results
