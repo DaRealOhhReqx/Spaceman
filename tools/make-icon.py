@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the Spaceman program icon: a little astronaut sweeping the moon dust away with a broom.
+"""Draws the Spaceman program icon: the chibi astronaut of the program sweeping the moon dust away with a broom.
 
 Writes src/Spaceman.Wpf/Assets/Spaceman.ico (16-256 px) and Logo.png (128 px).
 
@@ -177,58 +177,161 @@ MOON = circle(128, 404, 190)
 add(MOON, vertical(rgb(0xAAB1D6), rgb(0x4B5486), 214, 252), rgb(0xD9DDF4), 2.0)
 for cx, cy, rx, ry in ((52, 244, 17, 4), (196, 238, 13, 3.5), (132, 247, 20, 3.5), (232, 246, 10, 3)):
     add(ellipse(cx, cy, rx, ry), rgb(0x7E88B6))
-add(ellipse(150, 216, 58, 6), rgb(0x3A4272))
+add(ellipse(150, 219, 56, 6), rgb(0x3A4272))
 
-# backpack
-add(rbox(170, 118, 206, 172, 11), linear(rgb(0xA9B4E0), rgb(0x6874AC), 170, 118, 206, 172), NAVY, 3)
-add(rbox(190, 146, 200, 164, 4), rgb(0x8793C6))
-add(circle(195, 152, 2.6), rgb(0x35D0FF))
+# ---- the chibi astronaut, drawn in the figure coordinates of the program's spaceman (looking left)
+OX, OY, K = 150, 126, 2.25
+LINE = rgb(0x1C1C2A)
+
+
+def at(x, y):
+    return OX + K * x, OY + K * y
+
+
+def joint(a, b, upper, lower, bend):
+    """Elbow or knee between a and b (figure coordinates)."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    d = max(1e-3, min(math.hypot(dx, dy), upper + lower - 0.01))
+    angle = math.atan2(dy, dx) + bend * math.acos(max(-1, min(1, (upper * upper + d * d - lower * lower) / (2 * upper * d))))
+    return a[0] + upper * math.cos(angle), a[1] + upper * math.sin(angle)
+
+
+def limb(a, b, r, fill):
+    add(capsule(*at(*a), *at(*b), K * r), fill, LINE, 2.6)
+
+
+def radial(colors, cx, cy, r):
+    """Round shading: colors from the light spot (cx, cy) outwards over radius r."""
+    def fill(x, y):
+        t = min(1.0, math.hypot(x - cx, y - cy) / r) * (len(colors) - 1)
+        i = min(int(t), len(colors) - 2)
+        return lerp(colors[i], colors[i + 1], t - i)
+    return fill
+
+
+def bands(colors, y0, y1):
+    def fill(x, y):
+        t = max(0.0, min(1.0, (y - y0) / (y1 - y0)))
+        for (t0, c0), (t1, c1) in zip(colors, colors[1:]):
+            if t <= t1:
+                return lerp(c0, c1, (t - t0) / (t1 - t0) if t1 > t0 else 0)
+        return colors[-1][1]
+    return fill
+
+
+def figure_ellipse(cx, cy, rx, ry):
+    return ellipse(*at(cx, cy), K * rx, K * ry)
+
+
+def figure_box(x0, y0, x1, y1, r):
+    return rbox(*at(x0, y0), *at(x1, y1), K * r)
+
+
+def broom_point(a, b):
+    """A point of the broom head (a along the handle towards the tip, b across) in figure coordinates."""
+    return -24 - a * math.sqrt(0.5) + b * math.sqrt(0.5), 24 + a * math.sqrt(0.5) + b * math.sqrt(0.5)
+
+
+def curve(p0, p1, p2, n=8):
+    return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+             (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]) for t in (i / n for i in range(1, n + 1))]
+
+
+WHITE_SUIT = [rgb(0xFFFFFF), rgb(0xE6E4DE), rgb(0xA9A7A1), rgb(0x7A7873)]
+FAR_SUIT = rgb(0xB9B7B1)
+METAL = None  # set below per shape (vertical gradient over the shape)
 
 # far arm (behind the body)
-add(capsule(178, 128, 156, 134, 9), SUIT_SHADOW, NAVY, 3)
+BACK_HAND, FRONT_HAND = (4, -4), (-9, 9)
+elbow = joint((10, -3), BACK_HAND, 7, 7, -1)
+limb((10, -3), elbow, 4.25, FAR_SUIT)
+limb(elbow, BACK_HAND, 4.25, FAR_SUIT)
 
-# legs and boots
-add(capsule(142, 168, 128, 197, 11), SUIT, NAVY, 3)
-add(capsule(170, 168, 184, 198, 11), SUIT_SHADOW, NAVY, 3)
-add(rbox(106, 195, 142, 214, 8), VIOLET, NAVY, 3)
-add(rbox(174, 197, 210, 216, 8), VIOLET, NAVY, 3)
+# backpack with a red beacon on its antenna, vents and two nozzles
+add(capsule(*at(22, -8), *at(24, -17), 1.4), rgb(0x787C86), LINE, 1.6)
+add(circle(*at(24.2, -17.8), 6.5), rgb(0x5A2A3A))
+add(circle(*at(24.2, -17.8), 3.4), rgb(0xFF5A4A), LINE, 1.6)
+x0, y0 = at(11, -9)
+x1, y1 = at(26, 18)
+add(figure_box(11, -9, 26, 18, 4.5), linear(rgb(0xF2F0EA), rgb(0x8D8A84), x0, y0 + 20, x1, y1 - 20), LINE, 2.6)
+add(intersection(figure_box(21, -9, 26, 18, 3), figure_box(11, -9, 26, 18, 4.5)), rgb(0x8A8781))
+for vy in (-2, 1, 4):
+    add(capsule(*at(13.5, vy), *at(19.5, vy), 0.9), rgb(0x55555E))
+for nx in (14.5, 22.5):
+    add(figure_box(nx - 2.5, 17, nx + 2.5, 20, 1), vertical(rgb(0xD5D7DC), rgb(0x7E828B), *at(0, 17)[1:], *at(0, 20)[1:]), LINE, 2.0)
 
-# body and neck ring
-add(rbox(120, 112, 184, 178, 21), SUIT, NAVY, 3)
-add(capsule(138, 118, 170, 118, 8), rgb(0x8F9BCB), NAVY, 3)
-add(rbox(160, 160, 178, 170, 4), rgb(0x7C86FF))  # belt patch
+# short legs with big boots
+for hip, foot, fill in (((8, 18), (10, 34), FAR_SUIT), ((-5, 18), (-8, 34), None)):
+    knee = joint(hip, foot, 8.5, 8.5, 1)
+    shade = fill or radial(WHITE_SUIT, *at(hip[0] - 6, hip[1] - 2), 34)
+    limb(hip, knee, 5.25, shade)
+    limb(knee, foot, 5.0, shade)
+    if fill is None:
+        add(capsule(*at(hip[0] - 5, hip[1] + 5), *at(hip[0] + 4.5, hip[1] + 6), 1.9), rgb(0xB02A30))
+    bx, by = foot[0] - 2, foot[1] + 3
+    boot = polygon([at(*p) for p in [(bx - 8.5, by + 4)] + curve((bx - 8.5, by + 4), (bx - 10, by - 5.5), (bx - 1, by - 5.5))
+                    + [(bx + 3, by - 5.5)] + curve((bx + 3, by - 5.5), (bx + 7.5, by - 5.5), (bx + 7.5, by + 1)) + [(bx + 7.5, by + 4)]])
+    top = at(bx - 8, by - 5.5)
+    bottom = at(bx, by + 4)
+    add(boot, linear(rgb(0xF6F4EE) if fill is None else rgb(0xCBC9C3), rgb(0x7D7B76), top[0], top[1], bottom[0] + 8, bottom[1]), LINE, 2.6)
+    add(figure_box(bx - 9, by + 2.5, bx + 8, by + 5.9, 1.5), vertical(rgb(0x55555C), rgb(0x232327), at(0, by + 2.5)[1], at(0, by + 5.9)[1]), LINE, 2.0)
+    add(capsule(*at(bx - 6, by - 2.5), *at(bx - 2, by - 4.2), 1.1), rgb(0xFFFFFF))
 
-# helmet
-add(capsule(184, 42, 197, 17, 2.2), rgb(0x969CB2), NAVY, 2)  # antenna
-add(circle(198, 15, 6), rgb(0x8E97FF), NAVY, 2)
-HEAD = circle(154, 74, 46)
-add(HEAD, linear(rgb(0xFFFFFF), rgb(0xA3AED9), 118, 36, 190, 112), NAVY, 3)
-add(ellipse(140, 78, 38, 32), GOLD, NAVY, 3)  # visor rim
-add(ellipse(140, 78, 32, 26), vertical(rgb(0x181E4A), rgb(0x34408C), 52, 104))  # glass
-add(circle(158, 88, 8.5), linear(rgb(0xD8DBE4), rgb(0x9A9FB0), 150, 80, 166, 96))  # the moon in the visor
-add(circle(155.5, 86, 2.0), rgb(0x8E93A4))
-add(circle(161, 91, 1.4), rgb(0x8E93A4))
-add(difference(ellipse(130, 70, 24, 15), ellipse(137, 76, 24, 15)), rgb(0xA8B2EC))  # reflection crescent
-add(circle(120, 94, 1.8), rgb(0xE8EEFF))
-add(circle(164, 62, 1.4), rgb(0xE8EEFF))
+# round body: helmet shadow, belt with a gold buckle, chest module, mission patch
+BODY = figure_ellipse(2, 6, 15, 15.5)
+add(BODY, radial(WHITE_SUIT, *at(-5, -2), 42), LINE, 2.6)
+add(intersection(figure_ellipse(1, -6, 16, 6), BODY), rgb(0xB9B7B1))
+add(figure_box(-12, 13.5, 16, 18.1, 2), vertical(rgb(0xD5D7DC), rgb(0x7E828B), at(0, 13.5)[1], at(0, 18.1)[1]), LINE, 2.0)
+add(figure_box(-2.4, 14.1, 2.4, 17.5, 0.8), vertical(rgb(0xFFE38A), rgb(0xB8862A), at(0, 14.1)[1], at(0, 17.5)[1]), LINE, 1.6)
+add(figure_box(0.5, 1.5, 11.5, 10, 2), linear(rgb(0xDADCE1), rgb(0x6F737C), *at(0.5, 1.5), *at(8, 10)), LINE, 2.0)
+add(figure_box(2, 3, 7, 6, 0.7), rgb(0x16202C))
+add(capsule(*at(2.8, 4.5), *at(5.6, 4.5), 1.0), rgb(0x6BE38A))
+add(circle(*at(9, 4.5), K * 1.2), rgb(0xE0482E))
+add(figure_ellipse(-9.5, -2.5, 3, 2.8), radial([rgb(0x5A88E8), rgb(0x1A3478)], *at(-10.5, -3.5), 8), LINE, 1.6)
 
-# the broom: handle from the top end T down to the bristles, which sweep the ground
-TOP = (192, 98)
-JOIN = (96, 194)
-U = (-math.sqrt(0.5), math.sqrt(0.5))
-add(capsule(TOP[0], TOP[1], JOIN[0], JOIN[1], 5.5), linear(rgb(0xD2A974), rgb(0x9A7448), 96, 194, 192, 98), NAVY, 3)
-add(capsule(TOP[0] - 3, TOP[1] + 3, 160, 130, 1.4), rgb(0xE8CDA0))  # light edge on the handle
-add(framed(rbox(-1, -13, 10, 13, 3), *JOIN, *U), rgb(0x7C463A), NAVY, 3)  # binding
-BRISTLES = polygon([(9, -12), (9, 12), (40, 23), (40, -23)])
-add(framed(BRISTLES, *JOIN, *U), vertical(rgb(0xE6C784), rgb(0xB88C4C), 190, 230), NAVY, 3)
-for k in (-0.75, -0.38, 0.0, 0.38, 0.75):
-    add(framed(capsule(14, k * 10, 37, k * 20, 0.9), *JOIN, *U), rgb(0xA07A40))
+# big helmet with a side lamp
+add(figure_ellipse(1, -6, 12, 3.4), vertical(rgb(0xD8DAE0), rgb(0x6E727B), at(0, -9.4)[1], at(0, -2.6)[1]), LINE, 2.4)
+add(circle(*at(0, -28), K * 23), radial([rgb(0xFFFFFF), rgb(0xEAE8E3), rgb(0xBDBBB6), rgb(0x8A8883)], *at(-9, -40), 66), LINE, 3)
+add(figure_box(17, -35, 23, -23, 2.5), linear(rgb(0xDADCE1), rgb(0x7E828B), *at(17, -35), *at(23, -23)), LINE, 2.2)
+add(figure_ellipse(18.4, -29, 1.6, 3.2), rgb(0xFFF6D8))
 
-# near arm and gloves
-add(capsule(132, 128, 133, 158, 10), SUIT, NAVY, 3)
-add(rbox(122, 146, 144, 154, 4), rgb(0x7C86FF))  # cuff
-add(circle(156, 134, 10.5), GLOVE, NAVY, 3)
-add(circle(133, 158, 11), GLOVE, NAVY, 3)
+# gold visor in a metal frame: black space with stars and the Earth above, the bright lunar surface below, the sun
+add(figure_ellipse(-6, -27, 17.8, 15.8), linear(rgb(0xE4E6EA), rgb(0x6C7079), *at(-14, -42), *at(2, -11)), LINE, 2.6)
+VISOR = figure_ellipse(-6, -27, 15.2, 13.3)
+add(VISOR, bands([(0, rgb(0x150E04)), (0.4, rgb(0x4E340C)), (0.5, rgb(0xC8913A)), (0.62, rgb(0xEBC77A)), (1, rgb(0xB9873A))],
+                 at(0, -40.3)[1], at(0, -13.7)[1]), LINE, 2.4)
+add(intersection(difference(figure_ellipse(-6, -21.5, 14.6, 4.2), figure_ellipse(-6, -20.4, 14.6, 4.2)), VISOR), rgb(0xFFE9B8))
+for sx, sy in ((-6, -37), (-1, -33), (2, -36), (-9, -34.5)):
+    add(circle(*at(sx, sy), 1.1), rgb(0xFFF2D6))
+add(circle(*at(-11, -30.5), K * 1.8), radial([rgb(0x9AD8FF), rgb(0x2E6FC8), rgb(0x163A78)], *at(-11.6, -31.2), 6))
+add(intersection(difference(figure_ellipse(-6, -27, 13, 11.2), figure_ellipse(-4.4, -25.4, 13, 11.2)), VISOR), rgb(0x8C7A5A))
+add(star4(*at(-15, -34), 9, 2.2), rgb(0xFFFFFF))
+add(circle(*at(-15, -34), 2.6), rgb(0xFFFFFF))
+
+# the broom: wooden handle, straw head with single straws, three red bindings
+add(capsule(*at(14, -14), *at(-24, 24), K * 1.6), linear(rgb(0xD69C60), rgb(0x6E4220), *at(14, -14), *at(-24, 24)), LINE, 2.4)
+head = [broom_point(4, -6)] + curve(broom_point(4, -6), broom_point(10, -9.5), broom_point(18, -10.5)) \
+    + curve(broom_point(18, -10.5), broom_point(21.5, 0), broom_point(18, 10.5), 10) \
+    + curve(broom_point(18, 10.5), broom_point(10, 9.5), broom_point(4, 6))
+head_top = at(*broom_point(4, -6))
+head_end = at(*broom_point(20, 6))
+add(polygon([at(*p) for p in head]), linear(rgb(0xF6DE98), rgb(0x9C6E28), head_top[0], head_top[1], head_end[0], head_end[1]), LINE, 2.6)
+for i in range(7):
+    k = -0.75 + 1.5 * i / 6
+    add(capsule(*at(*broom_point(6, k * 6)), *at(*broom_point(18 - abs(k) * 1.5, k * 10)), 0.7), rgb(0xB0812F))
+for a0 in (-0.2, 1.6):
+    band = polygon([at(*broom_point(a0, -5 - a0 * 0.3)), at(*broom_point(a0, 5 + a0 * 0.3)),
+                    at(*broom_point(a0 + 1.3, 5.3 + a0 * 0.3)), at(*broom_point(a0 + 1.3, -5.3 - a0 * 0.3))])
+    add(band, rgb(0x9A3A30), LINE, 1.6)
+
+# mittens: the far one on the handle, then the near arm over everything
+add(circle(*at(*BACK_HAND), K * 5), radial([rgb(0xF0F1F4), rgb(0xB4B8C0), rgb(0x6A6F78)], *at(2.5, -6), 22), LINE, 2.6)
+elbow = joint((-9, -2), FRONT_HAND, 7, 7, 1)
+arm = radial(WHITE_SUIT, *at(-14, -4), 30)
+limb((-9, -2), elbow, 4.5, arm)
+limb(elbow, FRONT_HAND, 4.5, arm)
+add(figure_ellipse(FRONT_HAND[0] + 1.5, FRONT_HAND[1] - 3.8, 4.4, 2.3), vertical(rgb(0xC9CDD4), rgb(0x5E636C), *at(0, 3)[1:], *at(0, 7.5)[1:]), LINE, 2.0)
+add(circle(*at(*FRONT_HAND), K * 5.3), radial([rgb(0xF4F5F8), rgb(0xBFC3CA), rgb(0x70757E)], *at(-11, 7), 24), LINE, 2.6)
 
 # the dust and the crumbs flying off to the left
 for cx, cy, r in ((36, 214, 15), (54, 234, 11), (20, 198, 11), (62, 218, 9)):
